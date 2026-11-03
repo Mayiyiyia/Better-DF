@@ -1,0 +1,40 @@
+# 设计示例：一个账号的一次完整访问。
+id: single_account_visit
+name: 单账号访问
+version: 1
+description: 登录 → 进特勤处 → 四部门领取/续造 → 退出
+trigger:
+  type: manual
+concurrency: 1
+snapshot: true
+defaults:
+  on_error: skip_account
+nodes:
+  - type: script
+    ref: login_official
+
+  - type: script
+    ref: enter_stronghold
+
+  - type: group
+    id: craft_departments
+    nodes:
+      - type: script
+        ref: collect_and_craft
+        with:
+          department: tech
+      - type: script
+        ref: collect_and_craft
+        with:
+          department: work
+      - type: script
+        ref: collect_and_craft
+        with:
+          department: medical
+      - type: script
+        ref: collect_and_craft
+        with:
+          department: armor
+
+  - type: script
+    ref: logout_account

@@ -1,0 +1,53 @@
+# 设计示例，模板/坐标未采集，不能直接运行。
+id: enter_stronghold
+name: 进入特勤处
+version: 1
+compat: ["S11", "2026.11"]
+description: 等待游戏加载，进入特勤处页面
+params:
+  game_load_timeout: 180
+  page_timeout: 30
+steps:
+  - id: wait_game
+    action: wait_window
+    label: 等待游戏窗口
+    with:
+      title: "三角洲行动"
+      timeout: "${params.game_load_timeout}"
+
+  - id: focus_game
+    action: focus_window
+    label: 激活游戏窗口
+    with:
+      title: "三角洲行动"
+      require_foreground: true
+
+  - id: wait_lobby
+    action: wait_image
+    label: 等待大厅
+    with:
+      template: "stronghold/start_game.png"
+      timeout: "${params.page_timeout}"
+
+  # 跳过可能出现的过场/提示；只按已知按键，不点未知弹窗。
+  - id: skip_intro
+    action: press
+    label: 跳过过场
+    with:
+      keys: "space"
+      times: 3
+      interval: 0.5
+
+  - id: open_stronghold
+    action: click_image
+    label: 打开特勤处
+    with:
+      template: "stronghold/enter_stronghold.png"
+      timeout: "${params.page_timeout}"
+
+  - id: wait_stronghold
+    action: wait_image
+    label: 等待特勤处页面
+    with:
+      template: "stronghold/stronghold_marker.png"
+      timeout: "${params.page_timeout}"

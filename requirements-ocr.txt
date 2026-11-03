@@ -1,0 +1,4 @@
+# P2 只读诊断的 OCR 依赖（可选安装）。
+# 建议 Python 3.12；RapidOCR 首次运行可能需要下载/加载模型。
+rapidocr>=3.8.1
+onnxruntime>=1.20

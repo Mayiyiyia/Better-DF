@@ -1,0 +1,28 @@
+# P4 骨架：一次读取四部门状态，不领取、不制造。
+id: department_status_scan
+name: 四部门状态扫描
+version: 1
+description: 依次读取技术中心/工作台/制药台/防具台的计时器
+trigger:
+  type: manual
+concurrency: 1
+snapshot: true
+defaults:
+  on_error: pause
+nodes:
+  - type: script
+    ref: read_department
+    with:
+      department: tech
+  - type: script
+    ref: read_department
+    with:
+      department: work
+  - type: script
+    ref: read_department
+    with:
+      department: medical
+  - type: script
+    ref: read_department
+    with:
+      department: armor

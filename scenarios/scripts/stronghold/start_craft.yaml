@@ -1,0 +1,40 @@
+# P4 骨架：一个部门开始制造。
+# 物品选择/材料检查/开始按钮模板尚未采集；当前只用于流程/dry-run 设计。
+id: start_craft
+name: 开始制造一个部门
+version: 1
+compat: ["S11", "2026.11"]
+description: 选择物品、检查材料、点击开始制造并读取新倒计时
+params:
+  department: tech
+  timeout: 15
+steps:
+  - id: select_item
+    action: click_image
+    label: 选择目标物品
+    with:
+      template: "stronghold/items/${params.department}.png"
+      timeout: "${params.timeout}"
+
+  - id: check_material
+    action: ocr_assert
+    label: 检查材料
+    with:
+      region: "stronghold.${params.department}.material"
+      contains: "材料充足"
+      timeout: 8
+
+  - id: click_start
+    action: click_image
+    label: 开始制造
+    with:
+      template: "stronghold/start_craft_button.png"
+      timeout: "${params.timeout}"
+
+  - id: read_new_timer
+    action: ocr_read
+    label: 读取新倒计时
+    with:
+      region: "stronghold.${params.department}.timer"
+      variable: "department_timer"
+      timeout: 8

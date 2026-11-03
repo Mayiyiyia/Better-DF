@@ -1,0 +1,28 @@
+# 设计示例：五个启用账号串行轮换。
+id: five_account_round
+name: 五账号轮换
+version: 1
+description: 对每个启用账号执行一次单账号访问；失败跳过，连续失败熔断
+trigger:
+  type: schedule
+  when: "any_department_due"
+concurrency: 1
+snapshot: true
+defaults:
+  on_error: skip_account
+  max_consecutive_failures: 2
+nodes:
+  - type: for_each
+    id: each_account
+    over: "${accounts.enabled}"
+    as: account
+    nodes:
+      - type: plan
+        ref: single_account_visit
+
+  - type: group
+    id: finish_round
+    nodes:
+      - type: log
+        with:
+          message: "本轮五账号处理结束"

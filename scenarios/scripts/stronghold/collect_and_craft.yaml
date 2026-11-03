@@ -1,0 +1,75 @@
+# 设计示例，模板/OCR 区域未采集，不能直接运行。
+# 同一脚本通过 department 参数复用于四个部门。
+id: collect_and_craft
+name: 领取并续造一个部门
+version: 1
+compat: ["S11", "2026.11"]
+description: 打开指定部门，领取已完成物品，选择固定物品并开始制造
+params:
+  department: tech          # tech | work | medical | armor
+  status_timeout: 15
+steps:
+  - id: open_department
+    action: click_image
+    label: 打开部门
+    with:
+      template: "stronghold/departments/${params.department}.png"
+      timeout: "${params.status_timeout}"
+
+  - id: wait_department
+    action: wait_image
+    label: 等待部门页面
+    with:
+      template: "stronghold/department_page.png"
+      timeout: "${params.status_timeout}"
+
+  - id: read_status
+    action: ocr_read
+    label: 读取部门状态
+    with:
+      region: "stronghold/${params.department}/status"
+      variable: "department_status"
+      timeout: "${params.status_timeout}"
+
+  # 已完成：领取；空闲：续造；制造中：跳过。具体分支由计划层处理。
+  - id: collect_if_done
+    action: click_image
+    label: 领取已完成物品
+    when: "${department_status} contains 已完成"
+    with:
+      template: "stronghold/collect_button.png"
+      timeout: 10
+      optional: true
+
+  # 领取后重新读一次状态，避免用旧变量判断“是否空闲”。
+  - id: read_status_after_collect
+    action: ocr_read
+    label: 领取后重新读取状态
+    with:
+      region: "stronghold/${params.department}/status"
+      variable: "department_status_after_collect"
+      timeout: "${params.status_timeout}"
+
+  # 占位：Phase 4 会拆成“选物品 → 检查材料 → 开始制造”多个步骤。
+  - id: start_if_idle
+    action: click_image
+    label: 选择物品并制造（占位）
+    when: "${department_status_after_collect} contains 空闲"
+    with:
+      template: "stronghold/start_craft_button.png"
+      timeout: 10
+      optional: true
+
+  - id: read_timer
+    action: ocr_read
+    label: 读取剩余时间
+    with:
+      region: "stronghold/${params.department}/timer"
+      variable: "department_timer"
+      timeout: 10
+
+  - id: screenshot_result
+    action: screenshot
+    label: 保存结果截图
+    with:
+      name: "craft_${params.department}"

@@ -1,0 +1,40 @@
+# P4 骨架：只读一个部门的状态/timer，不做领取或制造。
+# 真机执行器将在 P4 接入；当前用于 dry-run 与界面状态模型。
+id: read_department
+name: 读取一个部门状态
+version: 1
+compat: ["S11", "2026.11"]
+description: 打开指定部门，读取计时器/状态区域
+params:
+  department: tech
+  timeout: 15
+steps:
+  - id: open_department
+    action: click_image
+    label: 打开部门
+    with:
+      template: "stronghold/departments/${params.department}.png"
+      timeout: "${params.timeout}"
+
+  - id: wait_department
+    action: wait_image
+    label: 等待部门页
+    with:
+      template: "stronghold/department_page.png"
+      timeout: "${params.timeout}"
+
+  - id: read_timer
+    action: ocr_read
+    label: 读取计时器
+    with:
+      region: "stronghold.${params.department}.timer"
+      variable: "department_timer"
+      timeout: "${params.timeout}"
+
+  - id: read_title
+    action: ocr_read
+    label: 读取部门标题（辅助校验）
+    with:
+      region: "stronghold.${params.department}.title"
+      variable: "department_title"
+      timeout: "${params.timeout}"

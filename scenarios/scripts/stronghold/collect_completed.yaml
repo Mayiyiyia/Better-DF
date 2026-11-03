@@ -1,0 +1,33 @@
+# P4 骨架：领取一个已完成部门。
+# 按钮模板尚未采集；当前只用于流程/dry-run 设计，不能真实运行。
+id: collect_completed
+name: 领取已完成部门
+version: 1
+compat: ["S11", "2026.11"]
+description: 确认部门“已完成”后点击领取，并验证领取结果
+params:
+  department: tech
+  timeout: 15
+steps:
+  - id: assert_completed
+    action: ocr_assert
+    label: 确认已完成
+    with:
+      region: "stronghold.${params.department}.status"
+      contains: "已完成"
+      timeout: "${params.timeout}"
+
+  - id: click_collect
+    action: click_image
+    label: 点击领取
+    with:
+      template: "stronghold/collect_button.png"
+      timeout: "${params.timeout}"
+
+  - id: verify_collected
+    action: wait_text
+    label: 验证领取结果
+    with:
+      text: "已领取"
+      timeout: 8
+      optional: true

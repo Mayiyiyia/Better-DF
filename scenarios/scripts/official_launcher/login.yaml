@@ -1,0 +1,76 @@
+# 设计示例，模板/区域需在真机复测。
+# 方案 B：程序只输入 QQ 号，密码由官方启动器回填。
+# 本文件不允许出现真实密码。
+id: login_official
+name: 官方启动器登录
+version: 2
+compat: ["S11", "2026.11"]
+description: 关闭游戏/启动器、启动官方启动器、输入 QQ、等待密码回填、登录、开始游戏
+params:
+  login_timeout: 90
+  game_timeout: 180
+steps:
+  - id: close_game
+    action: close_process
+    label: 关闭游戏
+    with:
+      name: "DeltaForceClient-Win64-Shipping.exe"
+      timeout: 20
+
+  - id: close_launcher
+    action: close_process
+    label: 关闭启动器
+    with:
+      name: "delta_force_launcher.exe"
+      timeout: 10
+
+  - id: launch_launcher
+    action: launch
+    label: 启动官方启动器
+    with:
+      path: "${config.launcher_path}"
+      wait_window: "三角洲行动"
+
+  - id: wait_login
+    action: wait_window
+    label: 等待登录窗口
+    with:
+      title: "三角洲行动"
+      class: "TWINCONTROL"
+      timeout: "${params.login_timeout}"
+
+  - id: focus_launcher
+    action: focus_window
+    label: 激活登录窗口
+    with:
+      title: "三角洲行动"
+      class: "TWINCONTROL"
+
+  - id: fill_qq
+    action: type_text
+    label: 输入 QQ 号（双击 + 粘贴）
+    with:
+      region: "official_launcher.qq_field"
+      text: "${account.qq}"
+      clear: true
+      double_click: true
+      paste: true
+
+  # 方案 B 的关键步骤：只检查密码框是否已有回填内容，绝不输入/读取密码。
+  - id: wait_password_filled
+    action: wait_password_filled
+    label: 等待启动器回填密码
+    with:
+      region: "official_launcher.password_field"
+      timeout: 10
+      ink_threshold: 0.004
+
+  # 不勾选“我已详细阅读并同意”，直接点登录，让启动器弹“登录提示”弹窗。
+  - id: click_login
+    action: click
+    label: 点击登录
+    with:
+      region: "official_launcher.login_button"
+
+  # 登录提示、首页、开始游戏、等待游戏窗口由 LauncherStateMachine 处理。
+  # 状态机每轮重新识别页面，点错或页面未加载时会重试，而不是假设下一步一定成立。

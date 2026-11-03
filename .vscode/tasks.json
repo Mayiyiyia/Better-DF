@@ -1,0 +1,57 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BetterDF: 启动界面",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["qt_app.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "panel": "dedicated"},
+      "problemMatcher": []
+    },
+    {
+      "label": "BetterDF: 启动脚本 run.bat",
+      "type": "shell",
+      "command": "cmd",
+      "args": ["/c", "run.bat"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always"},
+      "problemMatcher": []
+    },
+    {
+      "label": "BetterDF: 全部测试",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["-m", "unittest", "discover", "-s", "tests", "-q"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "group": {"kind": "test", "isDefault": true},
+      "presentation": {"reveal": "always"},
+      "problemMatcher": []
+    },
+    {
+      "label": "BetterDF: 校验场景",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["scripts\\validate_scenarios.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "BetterDF: 打包 EXE",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["scripts\\build_exe.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
+      "label": "BetterDF: 单账号预演",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["scripts\\run_accounts.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }
+  ]
+}

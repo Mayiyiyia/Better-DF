@@ -1,0 +1,38 @@
+# 本地运行数据
+data/
+logs/
+captures/
+diagnostics/
+demo/status.json
+demo/keytest.txt
+
+# 游戏 UI 模板（版权/账号隐私；仅本机采集，不提交）
+assets/templates/stronghold/
+assets/templates/official_launcher/
+
+# 本地场景脚本与凭据（绝不提交）
+scenarios/local/*
+!scenarios/local/.gitkeep
+secrets/
+vault.dat
+*.local.yaml
+*.tmp
+.tmp/
+tests/_tmp/
+.p1deps/
+p1tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.spec
+
+# 临时文件
+out.log
+err.log
+app.pid
+demo.pid
+keytest.pid

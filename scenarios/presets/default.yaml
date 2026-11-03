@@ -1,0 +1,20 @@
+# 默认参数预设；可在 scenarios/local/ 覆盖。
+id: default
+version: 1
+values:
+  launcher: official
+  password_mode: launcher_autofill   # 方案 B：只填 QQ，密码由启动器回填
+  allow_auto_consent: false          # 默认关闭；你的本机可在 local 覆盖为 true
+  timeouts:
+    launcher_start: 60
+    login: 90
+    game_load: 180
+    page: 30
+  thresholds:
+    template: 0.86
+    ocr_min_confidence: 0.80
+  scheduler:
+    wake_buffer_minutes: 5
+    merge_window_minutes: 8
+    retry_minutes: 5
+    check_interval_minutes: 0.5

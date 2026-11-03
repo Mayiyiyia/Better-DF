@@ -1,0 +1,14 @@
+读取 C:\Users\Mayiy\Documents\deepseek-harness\default-workspace\delta_automation\HANDOFF.md，先检查当前代码和最新 logs\admin_accounts.log。
+
+约束：
+- 不改现有 BetterGI / March7 风格 UI。
+- 不要恢复模板库页面和任务方案侧栏。
+- 不要点“我已详细阅读并同意”勾选框；登录靠“登录提示”弹窗里的“阅读并同意”按钮。
+- 不要在没有日志/截图时反复猜坐标。
+- 用户不是程序员，需要简单 GUI，不要让用户写 YAML。
+
+当前优先事项：
+1. 先确认登录状态机（LauncherStateMachine）在最新一次运行中停在哪一步。
+2. 再验证四部门手动输入物品名称后的 OCR 选择。
+3. 如果登录仍失败，先读 admin_accounts.log 和 captures 里的超时截图。
+4. 之后再做物品列表滚动/别名映射和五账号实机验证。

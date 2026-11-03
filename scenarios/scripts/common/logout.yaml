@@ -1,0 +1,25 @@
+# 设计示例，不能直接运行。
+id: logout_account
+name: 退出游戏与启动器
+version: 1
+compat: ["S11", "2026.11"]
+description: 退出游戏并关闭官方启动器，为下一个账号准备干净环境
+params:
+  game_exit_timeout: 30
+  launcher_exit_timeout: 15
+steps:
+  - id: exit_game
+    action: close_process
+    label: 退出游戏
+    with:
+      name: "DeltaForceClient-Win64-Shipping.exe"
+      graceful: true
+      timeout: "${params.game_exit_timeout}"
+
+  - id: exit_launcher
+    action: close_process
+    label: 关闭官方启动器
+    with:
+      name: "delta_force_launcher.exe"
+      graceful: true
+      timeout: "${params.launcher_exit_timeout}"
