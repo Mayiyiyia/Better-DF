@@ -21,6 +21,7 @@ vault.dat
 tests/_tmp/
 .p1deps/
 p1tmp/
+pip-unpack-*/
 
 # Python
 __pycache__/
