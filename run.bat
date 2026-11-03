@@ -13,5 +13,5 @@ pause
 exit /b 1
 
 :launch
-start "" "%PYW%" "%~dp0qt_app.py"
+start "" "%PYW%" "%~dp0main.py"
 exit /b 0

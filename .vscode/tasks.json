@@ -5,7 +5,7 @@
       "label": "BetterDF: 启动界面",
       "type": "shell",
       "command": ".venv\\Scripts\\python.exe",
-      "args": ["qt_app.py"],
+      "args": ["main.py"],
       "options": {"cwd": "${workspaceFolder}"},
       "presentation": {"reveal": "always", "panel": "dedicated"},
       "problemMatcher": []

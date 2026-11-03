@@ -38,7 +38,7 @@ def main() -> int:
         "qfluentwidgets",
         "--collect-all",
         "qframelesswindow",
-        str(ROOT / "qt_app.py"),
+        str(ROOT / "main.py"),
     ]
     print(" ".join(command))
     return subprocess.call(command, cwd=ROOT)

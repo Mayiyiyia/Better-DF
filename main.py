@@ -13,6 +13,12 @@ import os
 import sys
 from pathlib import Path
 
+# PyInstaller --windowed 下 stdout/stderr 为 None；部分依赖仍会 print。
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="BetterDF - 特勤处视觉自动化助手")
@@ -83,20 +89,9 @@ def main() -> int:
 
     enable_dpi_awareness()
     try:
-        theme_mode = args.theme
-        if not theme_mode:
-            try:
-                from delta_ops.storage import Store
+        from delta_ops.qtui.app import main as run_qt_app
 
-                theme_mode = Store().load().settings.theme_mode
-            except Exception:
-                theme_mode = "system"
-        os.environ["DELTA_OPS_THEME"] = theme_mode or "system"
-        from delta_ops.gui.app import create_app
-
-        app = create_app()
-        app.run()
-        return 0
+        return run_qt_app()
     except Exception as exc:
         import traceback
 
@@ -107,7 +102,7 @@ def main() -> int:
 
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror("BetterDF 启动失败", f"{exc}\n\n请查看 logs/delta_ops.log。")
+            messagebox.showerror("BetterDF 启动失败", f"{exc}\n\n请查看 logs/ 下的日志。")
             root.destroy()
         except Exception:
             pass
