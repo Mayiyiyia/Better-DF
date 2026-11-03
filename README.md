@@ -20,10 +20,10 @@
 账号功能已并入总览首页（新增/编辑/启停/删除/批量导入）；任务方案页：[ui_qt_tasks.png](docs/ui_qt_tasks.png)  
 账号批量导入（Qt 自定义对话框）：[ui_qt_import.png](docs/ui_qt_import.png)
 
-## Qt 新界面（迁移中）
+## Qt 界面
 
-新增 Qt 版总览：`qt_app.py` / `qt_run.bat`，初始窗口 **1120×720**。  
-原 Tkinter 版本保留回退，核心自动化层不变。详见 [docs/10-qt-migration.md](docs/10-qt-migration.md)。
+Qt 界面已拆分为 `delta_ops/qtui/` 包，入口统一为 `main.py`（`run.bat` 启动），初始窗口 **1120×720**。  
+原 Tkinter 版本已归档至 `archive/tkinter_gui/`，核心自动化层不变。详见 [docs/10-qt-migration.md](docs/10-qt-migration.md)。
 
 ## 主题与打包
 
@@ -37,7 +37,7 @@
 ## 启动软件
 
 双击桌面的 **打开BetterDF.bat**，或在项目目录双击 `run.bat`。  
-默认启动 **Qt 版**（PySide6 + Fluent Widgets，初始 1120×720），更流畅；Tk 旧界面保留在 `tk_run.bat`。  
+默认启动 **Qt 版**（PySide6 + Fluent Widgets，初始 1120×720），更流畅；Tk 旧界面已归档至 `archive/tkinter_gui/`。  
 源版和 EXE 共用账号数据目录：`delta_automation\data`。
 
 Qt 依赖：

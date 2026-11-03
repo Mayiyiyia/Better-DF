@@ -1,5 +1,7 @@
 # Qt 界面迁移（P6）
 
+> 状态：**已完成**（2026-11-03）。Qt 界面已拆分到 `delta_ops/qtui/` 包，Tk 旧界面归档至 `archive/tkinter_gui/`。
+
 ## 为什么迁移
 
 三月七小助手使用：
@@ -13,9 +15,9 @@ Tkinter 是即时模式 + Canvas 手绘，窗口缩放时会重排大量控件�
 
 ## 当前进度
 
-- 新增 `qt_app.py`：Qt 总览页（四制造台、账号表、运行日志、设置）
+- 新增 `delta_ops/qtui/` 包（原 `qt_app.py` 已拆分）：`app` / `theme` / `dialogs` / `pages`（总览、流程编辑、运行日志、设置）
 - 初始窗口大小固定 **1120×720**
-- 默认入口已切到 Qt：`run.bat`；Tk 旧界面保留 `tk_run.bat`
+- 默认入口统一为 `main.py`（`run.bat` 启动）；Tk 旧界面归档至 `archive/tkinter_gui/`，`tk_run.bat` 已归档
 - Qt 依赖：`requirements-ui-qt.txt`
 - 设置页可填写 **WeGame 启动路径** 与 **三角洲启动路径**；三角洲路径用于五账号队列
 - 设置页采用 BetterGI 风格：标题 + 全宽设置卡片；左侧图标、中文标题、英文副标题、说明、右侧控件
@@ -49,11 +51,11 @@ Tkinter 是即时模式 + Canvas 手绘，窗口缩放时会重排大量控件�
 ## 启动
 
 ```bat
-qt_run.bat
+run.bat
 ```
 
 或：
 
 ```bat
-.venv\Scripts\python.exe qt_app.py
+.venv\Scripts\python.exe main.py
 ```

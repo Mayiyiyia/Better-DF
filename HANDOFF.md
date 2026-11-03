@@ -67,7 +67,7 @@ C:\Users\Mayiy\Documents\deepseek-harness\default-workspace\.venv
 ## 3. 关键代码地图
 
 ```text
-qt_app.py                              Qt 主界面
+delta_ops/qtui/                        Qt 主界面（app/theme/dialogs/pages）
 delta_ops/models.py                    账号、任务、设置数据模型
 delta_ops/state_machine.py             启动器/游戏状态机
 delta_ops/flows/desktop.py             登录、进特勤处、制造、退出
@@ -189,7 +189,7 @@ delta_automation\logs\admin_accounts.log
 ### E. 任务方案
 
 - 任务方案 UI 已从侧栏/首页移除
-- `TasksPage` 代码仍留在 `qt_app.py`，但用户不可见
+- `TasksPage`/`TemplatesPage` 等未挂载页面的废代码已删除
 - 后端 `TaskProfile` 仍保留
 - 五账号队列仍走 `DesktopFlow`，不读取任务方案
 

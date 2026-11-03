@@ -1,9 +1,9 @@
 # 项目文档中心
 
 - 项目：BetterDF · 特勤处制造助手
-- 当前阶段：**P4 四部门领取+生产真机通过 · P5 队列/一键运行完成 · P6 Qt 全页面迁移完成 · EXE 已构建并启动验证**
+- 当前阶段：**P4 四部门领取+生产真机通过 · P5 队列/一键运行完成 · P6 Qt 全页面迁移完成 · EXE 已构建并启动验证 · 代码规整完成（统一 Qt、拆分 qt_app.py）**
 - 文档版本：v0.1
-- 最后更新：2026-11-02
+- 最后更新：2026-11-03
 - 许可证：GPL-3.0（已确认）
 
 ## 文档地图
@@ -19,7 +19,7 @@
 | [07-decisions.md](07-decisions.md) | 已确认/待确认的架构决策（ADR） | 持续更新 |
 | [08-runbook.md](08-runbook.md) | 开发、运行、自检、发布、排障 | 初稿 |
 | [09-packaging-and-theme.md](09-packaging-and-theme.md) | 主题、一键运行、EXE 打包、开源边界 | 初稿 |
-| [10-qt-migration.md](10-qt-migration.md) | Qt/PySide6 界面迁移、1120×720、回退方式 | 进行中 |
+| [10-qt-migration.md](10-qt-migration.md) | Qt/PySide6 界面迁移、1120×720、回退方式 | 完成 |
 
 ## 推荐阅读顺序
 

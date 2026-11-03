@@ -28,8 +28,10 @@ mss
 
 ```bat
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ui-qt.txt
 ```
+
+> OCR 依赖在 `requirements-ocr.txt`，其中的 `onnxruntime` 需要 Python ≤3.14；Python 3.15 暂无对应轮子，PyYAML 也需 C 编译器。建议用 Python 3.12/3.13/3.14 建环境。
 
 国内网络可用镜像：
 
@@ -168,18 +170,11 @@ Phase 1 后增加：
 点击前会校验当前是“待领取/空闲”，点击后会复核状态；失败不重复点。  
 需要游戏窗口（`UnrealWindow`，不是启动器）在对应部门页、未最小化。
 
-## 5.2 P4 特勤处界面骨架
+## 5.2 特勤处制造（无独立 UI 页）
 
-```bat
-.venv\Scripts\python.exe main.py
-```
+特勤处制造能力由 `delta_ops/crafting/` 提供，通过总览首页四部门卡片配置物品。原 Tk 版“特勤处”页面已随 Tk 界面归档至 `archive/tkinter_gui/`；`scripts/ui_snapshot.py` 等截图脚本也已归档。
 
-侧边栏选择“特勤处”。当前是界面骨架：四部门卡片、账号选择、示例状态、事件日志；“只读刷新”会截图/OCR，“生成下一步计划”只做规划，“定位按钮（预演）”只 OCR 定位，都不会点击游戏；“保存配方”写入本机 `craft_state.json`。  
-重新生成界面截图：
-
-```bat
-.venv\Scripts\python.exe scripts\ui_snapshot.py stronghold
-```
+真机操作走单部门动作 CLI（见 5.1b）。
 
 ## 6. 目录
 

@@ -1,4 +1,4 @@
-读取 C:\Users\Mayiy\Documents\deepseek-harness\default-workspace\delta_automation\HANDOFF.md，先检查当前代码和最新 logs\admin_accounts.log。
+读取 C:\Users\Mayiy\Documents\deepseek-harness\default-workspace\delta_automation\CLAUDE.md（项目指南）和 HANDOFF.md，先检查当前代码和最新 logs\admin_accounts.log。
 
 约束：
 - 不改现有 BetterGI / March7 风格 UI。

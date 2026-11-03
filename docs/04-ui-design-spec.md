@@ -227,12 +227,12 @@
 - 密码：界面没有密码框；方案 B 下程序只输入 QQ，等待启动器回填。日志/截图不包含密码框内容。
 - 运行中不要弹出模态对话框阻塞工作线程；用状态条/通知。
 
-## 7. 现有 Tkinter 实现的映射
+## 7. 现有 Qt 实现的映射（Tk 已归档）
 
 | 设计 | 现有实现 | 改造 |
 | --- | --- | --- |
 | 单页仪表盘 | 现有侧边栏 + 页面 | Phase 6 合并为单页/或保留侧边栏但重排 |
-| 主题 token | `delta_ops/gui/theme.py` | 增加 dark/system |
+| 主题 token | `delta_ops/qtui/theme.py` | 已支持 system/light/dark |
 | 卡片/按钮 | `gui/widgets.py` 自绘 | 复用，补状态色 |
 | 账号表 | `gui/accounts.py` | 增加四部门倒计时/下次处理 |
 | 日志 | `gui/logs.py` | 增加诊断导出 |
@@ -250,7 +250,7 @@
 
 ## 8. P4 特勤处制造页（骨架）
 
-已新增 `delta_ops/gui/stronghold.py`，侧边栏入口“特勤处”。
+（已归档）`delta_ops/gui/stronghold.py` 随 Tk 界面归档至 `archive/tkinter_gui/`；特勤处制造能力由 `delta_ops/crafting/` 提供，无独立 UI 页。
 
 - 四部门卡片：技术中心、工作台、制药台、防具台。
 - 每卡：目标物品、状态、倒计时、下一步、只读刷新。

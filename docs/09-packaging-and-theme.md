@@ -29,7 +29,7 @@
 ```
 
 输出在 `dist\BetterDF\BetterDF.exe`，需要连同 `dist\BetterDF\_internal` 一起分发。  
-已在本机实际构建并启动验证；`qt_app.py` 对 windowed 模式下 stdout/stderr 为 None 做了兜底。  
+已在本机实际构建并启动验证；`main.py` 对 windowed 模式下 stdout/stderr 为 None 做了兜底。  
 打包会包含 `assets/` 和 `scenarios/`；游戏模板默认只在本机，不进入 Git。
 
 ## 开源

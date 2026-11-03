@@ -24,6 +24,8 @@
 | ADR-014 | UI 先保留 Tkinter，按规范改造；核心不依赖 UI | accepted | 2026-11-02 |
 | ADR-015 | 用 docs + dev_log 做阶段留痕 | accepted | 2026-11-02 |
 | ADR-016 | 借鉴 BetterGI 的任务/计划/引用/快照组织方式 | accepted | 2026-11-02 |
+| ADR-017 | 统一只用 Qt 界面，归档 Tkinter | accepted | 2026-11-03 |
+| ADR-018 | 拆分 qt_app.py 为 delta_ops/qtui/ 包 | accepted | 2026-11-03 |
 
 ---
 
@@ -144,7 +146,7 @@
 
 **后果**：全自动登录少一步人工；协议变化时需要用户重新确认；不点未知弹窗。
 
-## ADR-014：UI 先保留 Tkinter
+## ADR-014：UI 先保留 Tkinter（已被 ADR-017 取代）
 
 **背景**：现有 Tkinter UI 已可用；重写 PySide6 会延迟核心功能。
 
@@ -175,3 +177,25 @@
 - 登录/导航/制造可复用、可单独测试。
 - 赛季更新优先换脚本/计划，不动核心。
 - 增加计划引擎/校验器/快照的复杂度；P1 先做最小实现。
+
+## ADR-017：统一只用 Qt，归档 Tkinter
+
+**背景**：项目同时存在 Qt（`qt_app.py`）和 Tkinter（`delta_ops/gui/`）两套界面，功能不对称、重复代码多，是"代码乱"的主要原因。
+
+**决定**：统一只保留 Qt 界面（PySide6 + Fluent Widgets），把 Tk 旧界面整体归档到 `archive/tkinter_gui/`；默认入口统一为 `main.py`。
+
+**后果**：
+- 好处：只维护一套 UI，结构清晰。
+- 代价：Tk 版独有的悬浮日志 HUD 与实时视觉预览暂未在 Qt 版实现，需后续补齐。
+- 约束：不得恢复 Tk 界面；Tk 代码仅保留在 archive 供追溯。
+
+## ADR-018：拆分 qt_app.py 为 delta_ops/qtui/ 包
+
+**背景**：`qt_app.py` 单文件 1900 行，混杂全部页面与未挂载的废代码（任务方案页、模板库页）。
+
+**决定**：拆分为 `delta_ops/qtui/` 包（app / theme / dialogs / pages），删除未挂载的废页面（TasksPage、TaskStepDialog、TemplatesPage、CaptureOverlay）。
+
+**后果**：
+- 好处：每页一个文件，职责清晰，便于维护。
+- 代价：一次较大重构，已用 git 建立安全快照并在每阶段验证。
+- 约束：保留的 4 个页面（总览/流程编辑/运行日志/设置）行为不变。

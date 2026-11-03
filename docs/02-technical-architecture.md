@@ -16,9 +16,9 @@
 - Windows `SendInput` 键鼠（`delta_ops/controller.py`）
 - 账号/任务/设置模型（`delta_ops/models.py`）
 - JSON 原子存储与备份（`delta_ops/storage.py`）
-- Tkinter 自绘 UI、日志、模板库、演示靶场、离线自检
+- Qt 界面（PySide6 + Fluent Widgets，见 `delta_ops/qtui/`）、日志、演示靶场、离线自检
 
-正式版**复用这些核心能力**，在它们之上增加：OCR、原子脚本/组合计划引擎、官方启动器适配、账号管理、调度器、诊断包。UI 先保留 Tkinter 外壳，按 04 的规范逐步改造；如果后续 UI 需求超出 Tkinter 能力，再把 UI 层替换为 PySide6，**核心层不依赖 UI**。
+正式版**复用这些核心能力**，在它们之上增加：OCR、原子脚本/组合计划引擎、官方启动器适配、账号管理、调度器、诊断包。UI 已统一为 Qt（PySide6 + Fluent Widgets），见 `delta_ops/qtui/`；Tkinter 旧界面已归档至 `archive/tkinter_gui/`。**核心层不依赖 UI**。
 
 理由：
 
@@ -54,7 +54,7 @@
 
 ```text
 ┌─────────────────────────────────────────────┐
-│ UI 层（Tkinter，后续可替换）                 │
+│ UI 层（Qt / PySide6 + Fluent Widgets）                 │
 │ 仪表盘 / 账号 / 状态表 / 日志 / 诊断         │
 └──────────────────────┬──────────────────────┘
                        │ 事件 / 命令
@@ -90,7 +90,7 @@
 
 - UI 只能调用应用层，不直接执行场景步骤。
 - 计划引擎负责节点树/引用/快照，不直接操作键鼠。
-- 场景引擎只能调用能力层，不直接操作 Tkinter。
+- 场景引擎只能调用能力层，不直接操作 UI。
 - 能力层不读全局配置；由应用层传入上下文。
 - 方案 B 下任何层都不保存/输入密码；只检查启动器密码框是否已回填。
 
@@ -110,7 +110,7 @@ delta_automation/
 │  ├─ scheduler/            # 到期计算、合并窗口、熔断
 │  ├─ accounts/             # 账号 QQ、启用状态、计划绑定（不保存密码）
 │  ├─ diagnostics/          # 诊断包、截图归档
-│  └─ gui/                  # 现有 Tkinter UI（逐步改造）
+│  └─ qtui/                  # Qt 界面（PySide6 + Fluent Widgets）
 ├─ scenarios/
 │  ├─ scripts/              # 原子脚本（YAML）
 │  ├─ plans/                # 组合计划（YAML）
@@ -291,7 +291,7 @@ UNKNOWN
 | `windows.py` | `platform/windows.py` | 保留 |
 | `models.py` | `core/models.py` | 增加 QQ（不存密码）、due_at、计划/脚本版本 |
 | `engine.py` | `plan/` + `scheduler/` + `flows/` | 拆分计划、调度、流程，不一次性重写 |
-| `gui/` | `gui/` | 先加状态表/诊断入口，再做主题 |
+| `qtui/` | `qtui/` | Qt 界面包（已从 qt_app.py 拆分） |
 
 ## 12. 非目标
 
