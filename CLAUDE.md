@@ -57,5 +57,7 @@ run.bat                                                          :: 启动 Qt �
 
 ## 环境注意
 
-- 项目 `.venv` 当前是 Python 3.15；`onnxruntime`（OCR）与 `PyYAML` 在 3.15 上装不了（PyYAML 需 C 编译器）。完整功能建议用 Python 3.12/3.13/3.14 重建环境，见 `docs/08-runbook.md` 和 `VSCODE_SETUP.md`。一键重装：双击 `setup_env.bat`。
+- 环境已修复（2026-11-03）：`.venv` 用 Python 3.12.10 重建，依赖齐全（含 PyYAML、onnxruntime/OCR）。
+- 重装环境：双击 `setup_env.bat`。本机直连 PyPI 较慢，pip 建议加国内镜像 `-i https://pypi.tuna.tsinghua.edu.cn/simple`。
+- 不要用 Python 3.15（PyYAML 与 onnxruntime 没有对应轮子）。
 - 自动化点击需管理员权限运行，否则被 Windows UIPI 拦截。
