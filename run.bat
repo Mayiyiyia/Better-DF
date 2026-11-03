@@ -2,16 +2,13 @@
 setlocal
 cd /d "%~dp0"
 
-set "PYW=%~dp0..\.venv\Scripts\pythonw.exe"
-if exist "%PYW%" goto launch
 set "PYW=%~dp0.venv\Scripts\pythonw.exe"
-if exist "%PYW%" goto launch
+if not exist "%PYW%" (
+    echo Python environment not found.
+    echo Please run: .venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ui-qt.txt
+    pause
+    exit /b 1
+)
 
-echo Python environment not found.
-echo Expected: ..\.venv\Scripts\pythonw.exe
-pause
-exit /b 1
-
-:launch
 start "" "%PYW%" "%~dp0main.py"
 exit /b 0
