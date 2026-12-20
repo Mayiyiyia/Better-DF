@@ -16,31 +16,36 @@ def set_text(text: str) -> bool:
     """把文本放入剪贴板；失败返回 False。"""
     if not text:
         return False
-    try:
-        if not user32.OpenClipboard(0):
-            return False
+    import time
+
+    for attempt in range(5):
         try:
-            user32.EmptyClipboard()
-            size = (len(text) + 1) * ctypes.sizeof(wintypes.WCHAR)
-            handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, size)
-            if not handle:
-                return False
-            pointer = kernel32.GlobalLock(handle)
-            if not pointer:
-                kernel32.GlobalFree(handle)
-                return False
+            if not user32.OpenClipboard(0):
+                time.sleep(0.12)
+                continue
             try:
-                ctypes.memmove(pointer, ctypes.create_unicode_buffer(text), size)
+                user32.EmptyClipboard()
+                size = (len(text) + 1) * ctypes.sizeof(wintypes.WCHAR)
+                handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, size)
+                if not handle:
+                    return False
+                pointer = kernel32.GlobalLock(handle)
+                if not pointer:
+                    kernel32.GlobalFree(handle)
+                    return False
+                try:
+                    ctypes.memmove(pointer, ctypes.create_unicode_buffer(text), size)
+                finally:
+                    kernel32.GlobalUnlock(handle)
+                if not user32.SetClipboardData(CF_UNICODETEXT, handle):
+                    kernel32.GlobalFree(handle)
+                    return False
+                return True
             finally:
-                kernel32.GlobalUnlock(handle)
-            if not user32.SetClipboardData(CF_UNICODETEXT, handle):
-                kernel32.GlobalFree(handle)
-                return False
-            return True
-        finally:
-            user32.CloseClipboard()
-    except Exception:
-        return False
+                user32.CloseClipboard()
+        except Exception:
+            time.sleep(0.12)
+    return False
 
 
 def clear() -> None:

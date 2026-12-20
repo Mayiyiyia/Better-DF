@@ -28,11 +28,11 @@ def parse_bulk_accounts(text: str, existing_qqs: set[str] | None = None) -> Bulk
             continue
         if re.search(r"[,，\t]", line):
             parts = [part.strip() for part in re.split(r"[,，\t]+", line, maxsplit=1) if part.strip()]
-            name, qq = (parts[0], parts[1]) if len(parts) >= 2 else (f"账号 {parts[0][-4:]}", parts[0])
+            name, qq = (parts[0], parts[1]) if len(parts) >= 2 else (f"账号 {parts[0][:3]}", parts[0])
         else:
             parts = line.split()
             if len(parts) == 1:
-                name, qq = f"账号 {parts[0][-4:]}", parts[0]
+                name, qq = f"账号 {parts[0][:3]}", parts[0]
             else:
                 name, qq = " ".join(parts[:-1]), parts[-1]
         if not qq.isdigit() or not (5 <= len(qq) <= 12):
@@ -42,5 +42,5 @@ def parse_bulk_accounts(text: str, existing_qqs: set[str] | None = None) -> Bulk
             result.errors.append(f"第 {number} 行 QQ 重复：{qq}")
             continue
         seen.add(qq)
-        result.accounts.append(ImportedAccount(name=name or f"账号 {qq[-4:]}", qq=qq))
+        result.accounts.append(ImportedAccount(name=name or f"账号 {qq[:3]}", qq=qq))
     return result

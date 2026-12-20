@@ -95,24 +95,26 @@ Phase 1 后增加：
 .venv\Scripts\python.exe scripts\validate_scenarios.py
 ```
 
-## 5.0 P3 登录骨架（需管理员）
+## 5.0 管理员运行
 
-方案 B 已由用户视频确认。自动点击必须在**管理员权限**下运行，否则会被 Windows UIPI 拦截。
+自动点击必须在**管理员权限**下运行，否则会被 Windows UIPI 拦截。
 
-只读检查（普通权限即可）：
+图形界面（推荐）：
 
 ```bat
-.venv\Scripts\python.exe scripts\login_once.py --check
+run.bat
 ```
 
-真实登录（右键“以管理员身份运行”终端）：
+`run.bat` 会自动请求 UAC；总览页点“开始运行脚本”即可执行完整队列。
+
+命令行：
 
 ```bat
-.venv\Scripts\python.exe scripts\login_once.py --launcher "E:\Tencent\Delta Force\launcher\delta_force_launcher.exe" --qq <账号> --auto-consent
+.venv\Scripts\python.exe scripts\run_accounts.py --execute --launcher "<启动器 exe 路径>"
 ```
 
 只输入 QQ；密码由启动器回填；不保存/不读取/不输入密码。  
-登录页若弹“阅读并同意”，P3 会自动点击该按钮；协议更新时暂停。
+登录页若弹“阅读并同意”，程序会点击该按钮；协议更新时暂停。
 
 ## 5.1 只读诊断（P2）
 
@@ -147,34 +149,10 @@ Phase 1 后增加：
 **诊断不会点击、不会登录、不会启动/关闭游戏。**  
 仍然不要把带账号/QQ 的原始截图直接发到公开群；先检查再外发。
 
-## 5.1b P4 单部门动作 CLI
+## 5.1b 四部门制造
 
-默认只预演，不点击：
-
-```bat
-.venv\Scripts\python.exe scripts\craft_once.py --dept armor --collect
-.venv\Scripts\python.exe scripts\craft_once.py --dept armor --start
-.venv\Scripts\python.exe scripts\craft_once.py --dept armor --open --collect
-.venv\Scripts\python.exe scripts\craft_once.py --check
-:: 当前在某个部门详情页时：
-.venv\Scripts\python.exe scripts\craft_once.py --check --dept work --detail
-```
-
-真实点击必须显式 `--execute`，并用管理员终端：
-
-```bat
-.venv\Scripts\python.exe scripts\craft_once.py --dept armor --open --collect --execute
-.venv\Scripts\python.exe scripts\craft_once.py --dept armor --open --start --execute
-```
-
-点击前会校验当前是“待领取/空闲”，点击后会复核状态；失败不重复点。  
-需要游戏窗口（`UnrealWindow`，不是启动器）在对应部门页、未最小化。
-
-## 5.2 特勤处制造（无独立 UI 页）
-
-特勤处制造能力由 `delta_ops/crafting/` 提供，通过总览首页四部门卡片配置物品。原 Tk 版“特勤处”页面已随 Tk 界面归档至 `archive/tkinter_gui/`；`scripts/ui_snapshot.py` 等截图脚本也已归档。
-
-真机操作走单部门动作 CLI（见 5.1b）。
+四部门领取/续造由 `delta_ops/crafting/` 提供，通过总览首页四张卡片配置全局物品，
+点击“开始运行脚本”后随账号队列执行。单部门调试脚本已在 v2.0 清理。
 
 ## 6. 目录
 
@@ -260,7 +238,7 @@ Phase 6 再做：
 
 ## 12. 应急停止
 
-- F10：暂停/继续。
-- F12：紧急停止（可在设置改）。
-- 鼠标移到屏幕角落（如启用）作为额外停止。
+- 总览页“暂停”按钮：暂停/继续。
+- 总览页“结束运行脚本”：停止队列，当前动作结束后生效。
+- 关闭软件会停止后台线程并释放截图句柄（最多等待 5 秒）。
 - 结束运行不会回滚已领取/已制造；只停止后续动作。

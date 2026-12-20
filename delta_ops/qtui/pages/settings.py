@@ -1,37 +1,40 @@
-"""设置页。"""
+"""设置页：游戏路径（可自动查找）、版本号。改动实时保存，没有保存按钮。界面深浅色在侧栏底部切换。"""
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QDoubleSpinBox,
     QFileDialog,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 from qfluentwidgets import (
+    CaptionLabel,
     CardWidget,
-    ComboBox,
     FluentIcon,
     IconWidget,
-    InfoBar,
-    PrimaryPushButton,
+    LineEdit,
     PushButton,
-    SwitchButton,
-    Theme,
-    setTheme,
+    ScrollArea,
+    StrongBodyLabel,
 )
 
-from ..theme import THEME_MAP
+import logging
+
+from qfluentwidgets import InfoBar
+
+from delta_ops.constants import VERSION
+from delta_ops.launcher_finder import find_launcher, is_valid_launcher
+
+logger = logging.getLogger(__name__)
+
 
 
 class SettingsPage(QWidget):
-    """BetterGI 风格：标题 + 全宽设置卡片，左侧图标、右侧控件。"""
+    """Fluent Design 设置页：标题 + 全宽设置卡片，左侧图标、右侧控件。"""
 
     def __init__(self, app, parent=None):
         super().__init__(parent)
@@ -39,103 +42,76 @@ class SettingsPage(QWidget):
         self.setObjectName("settingsPage")
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 16, 24, 16)
-        root.setSpacing(10)
+        root.setSpacing(12)
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
+        titles.setSpacing(2)
         title = QLabel("软件设置")
         title.setObjectName("pageTitle")
-        subtitle = QLabel("Settings")
+        title.setStyleSheet("font-size:26px;font-weight:600;")
+        subtitle = CaptionLabel("Settings")
         subtitle.setObjectName("pageSubtitle")
         titles.addWidget(title)
         titles.addWidget(subtitle)
         header.addLayout(titles, 1)
-        save = PrimaryPushButton("保存并应用")
-        save.clicked.connect(self.save)
-        header.addWidget(save)
         root.addLayout(header)
 
-        scroll = QScrollArea()
+        scroll = ScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget()
         self.cards = QVBoxLayout(content)
         self.cards.setContentsMargins(2, 4, 10, 4)
-        self.cards.setSpacing(10)
+        self.cards.setSpacing(12)
         scroll.setWidget(content)
+        # 必须在 setWidget 之后：让滚动区和内容透明，背景交给 Fluent/Mica。
+        scroll.enableTransparentBackground()
         root.addWidget(scroll, 1)
 
-        self.theme_box = ComboBox()
-        self.theme_box.addItems(["system", "light", "dark"])
-        self.theme_box.setCurrentText(app.data.settings.theme_mode)
-        self._card(
-            FluentIcon.SETTING,
-            "软件UI主题",
-            "Theme",
-            "跟随 Windows 或强制浅色/深色；Qt 界面立即生效",
-            self.theme_box,
-        )
-
-        self.wegame_edit = QLineEdit(app.data.settings.wegame_path)
-        self.wegame_edit.setMinimumWidth(320)
-        self._card(
-            FluentIcon.GAME,
-            "WeGame 启动路径",
-            "WeGame Launcher",
-            "目前只记录路径；WeGame 登录流程后续接入",
-            self._path_control(self.wegame_edit),
-        )
-
-        self.launcher_edit = QLineEdit(app.data.settings.launcher_path)
-        self.launcher_edit.setMinimumWidth(320)
+        self.launcher_edit = LineEdit(self)
+        self.launcher_edit.setText(app.data.settings.launcher_path)
+        self.launcher_edit.setFixedWidth(280)
         self._card(
             FluentIcon.FOLDER,
-            "三角洲启动路径",
+            "游戏路径",
             "Delta Force Launcher",
-            "五账号一键运行使用此路径启动官方启动器",
+            "官方启动器 exe，脚本用它启动游戏；为空或失效时自动查找",
             self._path_control(self.launcher_edit),
-        )
-
-        self.auto_switch = SwitchButton()
-        self.auto_switch.setChecked(app.data.settings.auto_mode)
-        auto_box = QWidget()
-        auto_layout = QVBoxLayout(auto_box)
-        auto_layout.setContentsMargins(0, 0, 0, 0)
-        auto_layout.setSpacing(5)
-        auto_top = QHBoxLayout()
-        auto_top.addWidget(QLabel("到点自动上号"))
-        auto_top.addStretch(1)
-        auto_top.addWidget(self.auto_switch)
-        auto_layout.addLayout(auto_top)
-        auto_grid = QGridLayout()
-        auto_grid.setHorizontalSpacing(8)
-        auto_grid.setVerticalSpacing(4)
-        self.wake_spin = self._minute_spin(app.data.settings.wake_buffer_minutes)
-        self.merge_spin = self._minute_spin(app.data.settings.merge_window_minutes)
-        self.retry_spin = self._minute_spin(app.data.settings.retry_minutes)
-        self.check_spin = self._minute_spin(app.data.settings.check_period_minutes)
-        for index, (label, spin) in enumerate(
-            (("唤醒缓冲", self.wake_spin), ("合并窗口", self.merge_spin), ("异常重试", self.retry_spin), ("检查周期", self.check_spin))
-        ):
-            auto_grid.addWidget(QLabel(label), index // 2, (index % 2) * 2)
-            auto_grid.addWidget(spin, index // 2, (index % 2) * 2 + 1)
-        auto_layout.addLayout(auto_grid)
-        self._card(
-            FluentIcon.SYNC,
-            "自动模式",
-            "Auto Mode",
-            "到点自动上号与队列检查参数",
-            auto_box,
         )
 
         self._card(
             FluentIcon.INFO,
-            "关于 BetterDF",
+            "版本号",
             "About",
-            "版本 1.1.0 · PySide6 + Fluent Widgets · 只做屏幕识别与常规键鼠输入",
+            f"版本 {VERSION} · PySide6 + Fluent Widgets · 只做屏幕识别与常规键鼠输入",
             None,
         )
         self.cards.addStretch(1)
+
+        # 改了就实时保存：输入防抖 600ms 写盘，选择文件后同样触发。
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.setInterval(600)
+        self._save_timer.timeout.connect(self._save_now)
+        self.launcher_edit.textChanged.connect(lambda _text="": self._save_timer.start())
+        # 路径为空或失效时打开设置自动查找，找到自动填入并实时保存。
+        if not is_valid_launcher(self.launcher_edit.text()):
+            QTimer.singleShot(0, lambda: self.auto_find_launcher(manual=False))
+
+    def auto_find_launcher(self, manual: bool = True) -> None:
+        found = find_launcher(self.launcher_edit.text())
+        if found:
+            if str(found) != self.launcher_edit.text().strip():
+                self.launcher_edit.setText(str(found))  # 触发防抖实时保存
+            logger.info("启动器路径自动查找成功：%s", found)
+            if manual:
+                InfoBar.success("已找到启动器", str(found), parent=self, duration=3000)
+        else:
+            logger.info("启动器路径自动查找未找到，请手动选择")
+            if manual:
+                InfoBar.warning("没找到启动器", "请点“选择”手动指定官方启动器 exe", parent=self, duration=4000)
 
     def _card(self, icon, title: str, english: str, description: str, control: QWidget | None) -> None:
         card = CardWidget()
@@ -147,13 +123,10 @@ class SettingsPage(QWidget):
         icon_widget.setFixedSize(26, 26)
         row.addWidget(icon_widget)
         text = QVBoxLayout()
-        text.setSpacing(1)
-        heading = QLabel(title)
-        heading.setStyleSheet("font-size:14px;font-weight:600;")
-        subtitle = QLabel(english)
-        subtitle.setStyleSheet("font-size:10px;color:#8B9BB0;")
-        description_label = QLabel(description)
-        description_label.setStyleSheet("font-size:10px;color:#8B9BB0;")
+        text.setSpacing(2)
+        heading = StrongBodyLabel(title)
+        subtitle = CaptionLabel(english)
+        description_label = CaptionLabel(description)
         description_label.setWordWrap(True)
         text.addWidget(heading)
         text.addWidget(subtitle)
@@ -163,41 +136,25 @@ class SettingsPage(QWidget):
             row.addWidget(control)
         self.cards.addWidget(card)
 
-    def _minute_spin(self, value: float) -> QDoubleSpinBox:
-        spin = QDoubleSpinBox()
-        spin.setRange(0.0, 120.0)
-        spin.setDecimals(1)
-        spin.setSingleStep(0.5)
-        spin.setSuffix(" 分")
-        spin.setValue(float(value))
-        spin.setMinimumWidth(88)
-        return spin
-
-    def _path_control(self, edit: QLineEdit) -> QWidget:
+    def _path_control(self, edit: LineEdit) -> QWidget:
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(12)
         row.addWidget(edit, 1)
+        auto = PushButton("自动查找")
+        auto.clicked.connect(lambda _checked=False: self.auto_find_launcher(manual=True))
+        row.addWidget(auto)
         browse = PushButton("选择")
         browse.clicked.connect(lambda _checked=False, target=edit: self._browse(target))
         row.addWidget(browse)
         return box
 
-    def _browse(self, target: QLineEdit) -> None:
+    def _browse(self, target: LineEdit) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "选择 exe", target.text(), "可执行文件 (*.exe)")
         if path:
             target.setText(path)
 
-    def save(self) -> None:
-        mode = self.theme_box.currentText()
-        self.app.data.settings.theme_mode = mode
-        self.app.data.settings.wegame_path = self.wegame_edit.text().strip()
+    def _save_now(self) -> None:
         self.app.data.settings.launcher_path = self.launcher_edit.text().strip()
-        self.app.data.settings.auto_mode = self.auto_switch.isChecked()
-        self.app.data.settings.wake_buffer_minutes = self.wake_spin.value()
-        self.app.data.settings.merge_window_minutes = self.merge_spin.value()
-        self.app.data.settings.retry_minutes = self.retry_spin.value()
-        self.app.data.settings.check_period_minutes = self.check_spin.value()
-        self.app.save_data()
-        setTheme(THEME_MAP.get(mode, Theme.AUTO))
-        InfoBar.success("已保存", "设置已保存", parent=self, duration=2200)
+        self.app.save_data()  # 写盘失败由 save_data 记日志

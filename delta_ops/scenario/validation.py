@@ -20,7 +20,6 @@ from .models import (
     ValidationReport,
     _as_dict,
     _as_int,
-    _as_list,
 )
 
 REQUIRED_PARAMS: dict[str, tuple[str, ...]] = {
@@ -110,7 +109,7 @@ def _check_template(
             report,
             "warning",
             "TEMPLATE_MISSING",
-            f"模板不存在（Phase 2 采集前允许）: {template}",
+            f"模板尚未采集（允许）: {template}",
             path,
             node_id,
         )
@@ -176,15 +175,15 @@ def _validate_step(
 
     if step.action in IMAGE_ACTIONS:
         _check_template(report, params.get("template"), path, node_id, templates_dir)
-    if step.action == "type_text" and not params.get("target") and not params.get("region"):
-        _issue(report, "error", "PARAM_MISSING", "type_text 需要 target 或 region", path, node_id)
+    if step.action == "type_text" and not params.get("target") and not params.get("region") and not params.get("detect"):
+        _issue(report, "error", "PARAM_MISSING", "type_text 需要 target、region 或 detect", path, node_id)
     if step.action == "wait_password_filled":
-        if not params.get("target") and not params.get("region"):
+        if not params.get("target") and not params.get("region") and not params.get("detect"):
             _issue(
                 report,
                 "error",
                 "PARAM_MISSING",
-                "wait_password_filled 需要 target 或 region",
+                "wait_password_filled 需要 target、region 或 detect",
                 path,
                 node_id,
             )
@@ -379,7 +378,7 @@ def _validate_node(
             report,
             "warning",
             "NODE_NOT_IMPLEMENTED",
-            f"{node.type} 已预留，P1 dry-run 暂不支持",
+            f"{node.type} 已预留，dry-run 暂不支持",
             path,
             node_id,
         )
@@ -417,7 +416,7 @@ def _validate_plan(report: ValidationReport, plan: Plan, bundle: ScenarioBundle)
             report,
             "error",
             "PLAN_CONCURRENCY_UNSUPPORTED",
-            "P1 只支持串行计划（concurrency: 1）",
+            "只支持串行计划（concurrency: 1）",
             path,
         )
     if not plan.snapshot:

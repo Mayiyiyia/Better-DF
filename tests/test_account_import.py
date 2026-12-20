@@ -15,7 +15,7 @@ class AccountImportTests(unittest.TestCase):
 
     def test_only_qq_gets_default_name(self) -> None:
         result = parse_bulk_accounts("123456789")
-        self.assertEqual(result.accounts[0].name, "账号 6789")
+        self.assertEqual(result.accounts[0].name, "账号 123")
         self.assertEqual(result.accounts[0].qq, "123456789")
 
     def test_duplicate_and_invalid(self) -> None:

@@ -80,7 +80,6 @@ MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_MIDDLEDOWN = 0x0020
 MOUSEEVENTF_MIDDLEUP = 0x0040
 MOUSEEVENTF_WHEEL = 0x0800
-MOUSEEVENTF_ABSOLUTE = 0x8000
 
 VK = {
     "backspace": 0x08,
@@ -260,10 +259,29 @@ def _split_hotkey(keys: str | list[str]) -> list[str]:
 class Controller:
     """发送键盘/鼠标输入。所有坐标均为屏幕绝对物理像素。"""
 
-    def __init__(self, dry_run: bool = False, jitter_px: int = 2) -> None:
+    def __init__(
+        self,
+        dry_run: bool = False,
+        jitter_px: int = 2,
+        min_interval: float = 0.35,
+    ) -> None:
         self.dry_run = dry_run
         self.jitter_px = max(0, int(jitter_px))
+        # 保留最低间隔防止连点，但页面切换主要靠“等目标出现”，
+        # 不再强制每个动作 1.5 秒。
+        self.min_interval = max(0.0, float(min_interval))
+        self._last_action = 0.0
         self.action_count = 0
+
+    def _pace(self) -> None:
+        """所有离散输入动作之间至少间隔 min_interval 秒。"""
+        if self.dry_run or self.min_interval <= 0:
+            return
+        now = time.monotonic()
+        wait = self.min_interval - (now - self._last_action)
+        if wait > 0:
+            time.sleep(wait)
+        self._last_action = time.monotonic()
 
     # ---------- 查询 ----------
     @staticmethod
@@ -312,6 +330,7 @@ class Controller:
             self.hotkey(key)
             return
         for index in range(max(1, int(presses))):
+            self._pace()
             vk, scan, shift, altgr = _resolve_key(key)
             if shift:
                 _key_down(0, user32.MapVirtualKeyW(0x10, 0) & 0xFF)
@@ -337,6 +356,7 @@ class Controller:
         parts = _split_hotkey(keys)
         if not parts:
             return
+        self._pace()
         resolved = [_resolve_key(p) for p in parts]
         for vk, scan, _shift, _alt in resolved[:-1]:
             _key_down(vk, scan, vk in EXTENDED_VKS)
@@ -349,10 +369,38 @@ class Controller:
             _key_up(vk, scan, vk in EXTENDED_VKS)
         self.action_count += 1
 
+    def type_text_vk(self, text: str, interval: float = 0.04) -> None:
+        """用虚拟键码逐字输入（部分启动器/自定义控件不认 Unicode 扫描码）。"""
+        if self.dry_run:
+            self.action_count += len(text)
+            return
+        self._pace()
+        for char in text:
+            if char.isdigit():
+                vk, scan, shift = ord(char), 0, False
+            elif char.isalpha() and char.isascii():
+                vk, scan, shift = ord(char.upper()), 0, char.isupper()
+            else:
+                _key_down(0, 0, unicode_char=char)
+                _key_up(0, 0, unicode_char=char)
+                self.action_count += 1
+                time.sleep(max(0.0, interval))
+                continue
+            if shift:
+                _key_down(0, user32.MapVirtualKeyW(0x10, 0) & 0xFF)
+            _key_down(vk, scan)
+            time.sleep(0.035)
+            _key_up(vk, scan)
+            if shift:
+                _key_up(0, user32.MapVirtualKeyW(0x10, 0) & 0xFF)
+            self.action_count += 1
+            time.sleep(max(0.0, interval))
+
     def type_text(self, text: str, interval: float = 0.02) -> None:
         if self.dry_run:
             self.action_count += len(text)
             return
+        self._pace()
         for char in text:
             if char == "\n":
                 self.press("enter")
@@ -414,6 +462,7 @@ class Controller:
         if self.dry_run:
             self.action_count += max(1, int(clicks))
             return
+        self._pace()
         x, y = self._jitter(x, y) if jitter else (int(x), int(y))
         self.move_to(x, y, move_duration)
         down, up = BUTTON_FLAGS.get(button, BUTTON_FLAGS["left"])
@@ -453,6 +502,7 @@ class Controller:
         if self.dry_run:
             self.action_count += 2
             return
+        self._pace()
         self.move_to(x1, y1, 0.08)
         self.mouse_down(button)
         try:
@@ -471,6 +521,7 @@ class Controller:
         if self.dry_run:
             self.action_count += 1
             return
+        self._pace()
         _send(_mouse_input(MOUSEEVENTF_WHEEL, 0, 0, int(amount)))
         self.action_count += 1
 

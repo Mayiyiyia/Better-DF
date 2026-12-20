@@ -13,8 +13,3 @@ values:
   thresholds:
     template: 0.86
     ocr_min_confidence: 0.80
-  scheduler:
-    wake_buffer_minutes: 5
-    merge_window_minutes: 8
-    retry_minutes: 5
-    check_interval_minutes: 0.5

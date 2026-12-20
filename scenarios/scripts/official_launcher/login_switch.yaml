@@ -1,0 +1,53 @@
+# 切换账号：游戏已退出、启动器仍开着并停在“密码登录”窗口时使用。
+# 不关闭/重启启动器，直接输入当前账号 QQ；密码仍由启动器回填。
+id: login_switch
+name: 复用启动器登录窗口切换账号
+version: 1
+compat: ["S11", "2026.11"]
+description: 关闭游戏 → 等启动器登录窗口 → 输入当前账号 QQ → 等密码回填
+params:
+  login_timeout: 30
+steps:
+  - id: close_game
+    action: close_process
+    label: 关闭游戏
+    with:
+      name: "DeltaForceClient-Win64-Shipping.exe"
+      timeout: 15
+
+  - id: wait_login
+    action: wait_window
+    label: 等待启动器登录窗口
+    with:
+      title: "三角洲行动"
+      class: "TWINCONTROL"
+      timeout: "${params.login_timeout}"
+
+  - id: focus_launcher
+    action: focus_window
+    label: 激活登录窗口
+    with:
+      title: "三角洲行动"
+      class: "TWINCONTROL"
+
+  - id: fill_qq
+    action: type_text
+    label: 输入当前账号 QQ 号（自动识别输入框）
+    with:
+      detect: "qq_box"
+      text: "${account.qq}"
+      clear: true
+      double_click: true
+      paste: false
+      interval: 0.08
+      caret_check: true
+      verify: true
+
+  - id: wait_password_filled
+    action: wait_password_filled
+    label: 等待启动器回填密码
+    with:
+      detect: "password_box"
+      delay: 0
+      timeout: 5                             # 等密码回填共 5 秒，没回填该账号失败跳下一个
+      ink_threshold: 0.015

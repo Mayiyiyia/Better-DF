@@ -68,6 +68,25 @@ user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.LONG]
 user32.SetWindowLongW.restype = wintypes.LONG
 user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
 user32.SetWindowDisplayAffinity.restype = wintypes.BOOL
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsWindowVisible.restype = wintypes.BOOL
+user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+user32.GetDpiForWindow.restype = wintypes.UINT
+user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+user32.MonitorFromWindow.restype = wintypes.HANDLE
+user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+user32.GetMonitorInfoW.restype = wintypes.BOOL
+user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+user32.PostMessageW.restype = wintypes.BOOL
+
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork", wintypes.RECT),
+        ("dwFlags", wintypes.DWORD),
+    ]
 
 kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
 kernel32.OpenProcess.restype = wintypes.HANDLE
@@ -239,15 +258,6 @@ def find_window(query: str, exact: bool = False) -> WindowInfo | None:
     return matches[0]
 
 
-def window_info(hwnd: int) -> WindowInfo | None:
-    if not hwnd or not user32.IsWindow(hwnd):
-        return None
-    title = _window_text(hwnd)
-    if not title:
-        return None
-    return WindowInfo(hwnd, title, _class_name(hwnd), _rect(hwnd), _pid(hwnd), _exe_name(_pid(hwnd)))
-
-
 def client_area(hwnd: int) -> ClientArea | None:
     if not hwnd or not user32.IsWindow(hwnd):
         return None
@@ -267,9 +277,47 @@ def is_foreground(hwnd: int) -> bool:
     return bool(hwnd) and user32.GetForegroundWindow() == hwnd
 
 
-def foreground_window() -> WindowInfo | None:
-    hwnd = user32.GetForegroundWindow()
-    return window_info(hwnd) if hwnd else None
+def foreground_hwnd() -> int:
+    return int(user32.GetForegroundWindow() or 0)
+
+
+def is_window_visible(hwnd: int) -> bool:
+    return bool(hwnd) and bool(user32.IsWindowVisible(hwnd))
+
+
+def is_window_minimized(hwnd: int) -> bool:
+    return bool(hwnd) and bool(user32.IsIconic(hwnd))
+
+
+def window_dpr(hwnd: int) -> float:
+    """窗口所在显示器的缩放比例（96 DPI = 1.0）。"""
+    if not hwnd:
+        return 1.0
+    try:
+        dpi = int(user32.GetDpiForWindow(hwnd))
+        if dpi > 0:
+            return max(1.0, dpi / 96.0)
+    except Exception:
+        pass
+    return 1.0
+
+
+def monitor_rect(hwnd: int) -> tuple[int, int, int, int]:
+    """窗口所在显示器的物理矩形（left, top, width, height）。"""
+    if not hwnd:
+        return 0, 0, 0, 0
+    try:
+        handle = user32.MonitorFromWindow(hwnd, 2)  # MONITOR_DEFAULTTONEAREST
+        if not handle:
+            return 0, 0, 0, 0
+        info = _MONITORINFO()
+        info.cbSize = ctypes.sizeof(_MONITORINFO)
+        if not user32.GetMonitorInfoW(handle, ctypes.byref(info)):
+            return 0, 0, 0, 0
+        rect = info.rcMonitor
+        return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
+    except Exception:
+        return 0, 0, 0, 0
 
 
 def focus_window(hwnd: int, settle: float = 0.18) -> bool:
@@ -327,35 +375,6 @@ def virtual_screen_rect() -> tuple[int, int, int, int]:
     )
 
 
-def place_window(hwnd: int, x: int, y: int, width: int, height: int) -> bool:
-    """把无边框 Toplevel 精确放到虚拟桌面坐标（支持负坐标的副屏）。"""
-    if not hwnd:
-        return False
-    HWND_TOPMOST = ctypes.c_void_p(-1)
-    SWP_SHOWWINDOW = 0x0040
-    try:
-        return bool(user32.SetWindowPos(hwnd, HWND_TOPMOST, int(x), int(y), int(width), int(height), SWP_SHOWWINDOW))
-    except Exception:
-        return False
-
-
-def set_dark_title_bar(tk_hwnd: int) -> bool:
-    """让 Windows 10/11 的原生标题栏使用深色。"""
-    if not tk_hwnd:
-        return False
-    hwnd = user32.GetParent(tk_hwnd) or tk_hwnd
-    try:
-        dwmapi = ctypes.WinDLL("dwmapi")
-        enabled = ctypes.c_int(1)
-        for attribute in (20, 19):  # DWMWA_USE_IMMERSIVE_DARK_MODE (新版/旧版)
-            result = dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(enabled), ctypes.sizeof(enabled))
-            if result == 0:
-                return True
-    except Exception:
-        pass
-    return False
-
-
 def _overlay_hwnd(tk_hwnd: int) -> int:
     if not tk_hwnd:
         return 0
@@ -389,16 +408,35 @@ def set_click_through(tk_hwnd: int, enabled: bool) -> bool:
         return False
 
 
+WDA_EXCLUDEFROMCAPTURE = 0x00000011
+
+
 def exclude_from_capture(tk_hwnd: int) -> bool:
-    """从屏幕截图中排除悬浮窗（Windows 10 2004+）。"""
+    """把悬浮窗排除出屏幕捕获（Windows 10 2004+ WDA_EXCLUDEFROMCAPTURE）。
+
+    成功后 mss/Pillow 等屏幕级截图都抓不到该窗口，截图前无需再把
+    窗口真正隐藏——隐藏/恢复曾导致遮罩画面冻结在旧帧。
+    设置后用 GetWindowDisplayAffinity 回读校验，不只信返回值。
+    """
     hwnd = _overlay_hwnd(tk_hwnd)
     if not hwnd:
         return False
-    WDA_EXCLUDEFROMCAPTURE = 0x00000011
     try:
-        return bool(user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
+        if not user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE):
+            return False
     except Exception:
         return False
+    try:
+        affinity = wintypes.DWORD(0)
+        get_affinity = user32.GetWindowDisplayAffinity
+        get_affinity.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        get_affinity.restype = wintypes.BOOL
+        if get_affinity(hwnd, ctypes.byref(affinity)):
+            return affinity.value == WDA_EXCLUDEFROMCAPTURE
+    except Exception:
+        pass
+    # 回读不可用时以设置成功为准。
+    return True
 
 
 def hide_window(tk_hwnd: int) -> bool:

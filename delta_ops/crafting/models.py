@@ -1,4 +1,4 @@
-"""P4 四部门制造状态模型。
+"""四部门制造状态模型。
 
 这些函数只做数据计算，不截图、不点击。
 """
@@ -28,16 +28,17 @@ STATUS_UNKNOWN = "unknown"
 STATUS_IDLE = "idle"
 STATUS_CRAFTING = "crafting"
 STATUS_COMPLETED = "completed"
+STATUS_LOCKED = "locked"
 STATUS_ERROR = "error"
 STATUS_LABELS = {
     STATUS_UNKNOWN: "未知",
     STATUS_IDLE: "空闲",
     STATUS_CRAFTING: "制造中",
     STATUS_COMPLETED: "待领取",
+    STATUS_LOCKED: "未解锁",
     STATUS_ERROR: "异常",
 }
 
-_TIMER_RE = re.compile(r"^(?:(\d+)\s*天\s*)?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$")
 _TIMER_SEARCH_RE = re.compile(r"(?:(\d+)\s*天\s*)?(?:(\d{1,2}):)?(\d{1,2}):(\d{2})")
 
 
@@ -147,21 +148,6 @@ class CraftState:
         }
 
 
-def parse_timer(text: str) -> int | None:
-    """解析 `HH:MM:SS`、`MM:SS` 或 `1天 02:03:04`；失败返回 None。"""
-    value = (text or "").strip().replace("：", ":")
-    match = _TIMER_RE.match(value)
-    if not match:
-        return None
-    days = int(match.group(1) or 0)
-    hours = int(match.group(2) or 0)
-    minutes = int(match.group(3))
-    seconds = int(match.group(4))
-    if minutes >= 60 or seconds >= 60:
-        return None
-    return days * 86400 + hours * 3600 + minutes * 60 + seconds
-
-
 def extract_timer(text: str) -> int | None:
     """从“剩余时间：04:59:33”这类 OCR 文本中提取倒计时。"""
     value = (text or "").strip().replace("：", ":")
@@ -187,17 +173,6 @@ def format_timer(total_seconds: int | None) -> str:
     if days:
         return f"{days}天 {hours:02d}:{minutes:02d}:{seconds:02d}"
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-
-
-def next_action(status: str) -> str:
-    """返回 collect / start / wait / inspect。"""
-    if status == STATUS_COMPLETED:
-        return "collect"
-    if status == STATUS_IDLE:
-        return "start"
-    if status == STATUS_CRAFTING:
-        return "wait"
-    return "inspect"
 
 
 def earliest_due(states: dict[str, DepartmentState]) -> datetime | None:

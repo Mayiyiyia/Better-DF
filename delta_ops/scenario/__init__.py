@@ -1,6 +1,6 @@
-"""P1 场景/计划引擎（数据、校验、dry-run）。
+"""场景/计划引擎（数据、校验、dry-run）。
 
-不包含键鼠执行；真正的输入在后续阶段接入。
+键鼠执行由 `scenario.executor.ScriptExecutor` 负责；组合计划目前只用于演练/校验。
 """
 
 from .dryrun import DryRunEvent, DryRunResult, build_snapshot, dry_run_plan

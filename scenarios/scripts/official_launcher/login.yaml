@@ -24,12 +24,21 @@ steps:
       name: "delta_force_launcher.exe"
       timeout: 10
 
+  # 启动器进程/子进程完全退出后再启动，避免立刻重启导致官方启动器崩溃。
+  - id: wait_after_close
+    action: wait
+    label: 等待启动器完全退出
+    with:
+      seconds: 2
+
   - id: launch_launcher
     action: launch
     label: 启动官方启动器
     with:
       path: "${config.launcher_path}"
       wait_window: "三角洲行动"
+      # 冷启动可能较慢；给足 60 秒。
+      timeout: 60
 
   - id: wait_login
     action: wait_window
@@ -48,29 +57,31 @@ steps:
 
   - id: fill_qq
     action: type_text
-    label: 输入 QQ 号（双击 + 粘贴）
+    label: 输入 QQ 号（自动识别输入框）
     with:
-      region: "official_launcher.qq_field"
+      # 不再依赖固定的 QQ 框坐标：自动找启动器右侧第一个浅色输入框。
+      detect: "qq_box"
       text: "${account.qq}"
       clear: true
       double_click: true
-      paste: true
+      # 不用剪贴板：直接键盘逐字输入（整串 QQ 算一次操作）。
+      paste: false
+      interval: 0.08
+      # 输入前检查输入框左侧有没有闪烁光标；没有就单击输入框再输入。
+      caret_check: true
+      # 输入后移开鼠标再 OCR 校验 QQ；失败重试共 2 次，仍失败该账号失败跳下一个。
+      verify: true
 
   # 方案 B 的关键步骤：只检查密码框是否已有回填内容，绝不输入/读取密码。
   - id: wait_password_filled
     action: wait_password_filled
     label: 等待启动器回填密码
     with:
-      region: "official_launcher.password_field"
-      timeout: 10
-      ink_threshold: 0.004
+      detect: "password_box"                 # 自动找第二个浅色输入框
+      delay: 0
+      timeout: 5                             # 等密码回填共 5 秒，没回填该账号失败跳下一个
+      # 实测已回填密码约 3% 深色像素；空框/占位文字明显更低。
+      ink_threshold: 0.015
 
-  # 不勾选“我已详细阅读并同意”，直接点登录，让启动器弹“登录提示”弹窗。
-  - id: click_login
-    action: click
-    label: 点击登录
-    with:
-      region: "official_launcher.login_button"
-
-  # 登录提示、首页、开始游戏、等待游戏窗口由 LauncherStateMachine 处理。
-  # 状态机每轮重新识别页面，点错或页面未加载时会重试，而不是假设下一步一定成立。
+  # “登录”按钮由 LauncherStateMachine 用 OCR 定位并点击，避免再用固定坐标。
+  # 登录提示、首页、开始游戏、等待游戏窗口同样由状态机处理。

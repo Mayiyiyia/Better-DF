@@ -1,151 +1,180 @@
-"""通用对话框：批量导入 QQ、账号编辑。"""
+"""通用对话框：批量导入 QQ、账号编辑、部门物品选择。
+
+全部使用 qfluentwidgets 的 MessageBoxBase，和主界面保持同一套 Fluent 风格：
+无原生标题栏、深色/浅色跟随主题、按钮风格统一。
+"""
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QSpinBox,
-    QVBoxLayout,
 )
-from qfluentwidgets import PrimaryPushButton, PushButton, TextEdit, isDarkTheme
+from qfluentwidgets import (
+    BodyLabel,
+    CaptionLabel,
+    LineEdit,
+    ListWidget,
+    MessageBoxBase,
+    PushButton,
+    SubtitleLabel,
+    TextEdit,
+)
 
 from delta_ops.account_import import parse_bulk_accounts
+from delta_ops.crafting.delta_flow import load_item_names
 from delta_ops.models import Account
 
 
-class BulkImportDialog(QDialog):
-    """BetterGI 风格批量导入对话框。"""
+def _error_label() -> QLabel:
+    label = QLabel("")
+    label.setStyleSheet("color:#E35D6E;font-size:12px;")
+    label.setWordWrap(True)
+    return label
+
+
+class BulkImportDialog(MessageBoxBase):
+    """批量导入 QQ。"""
 
     def __init__(self, parent, existing_qqs: set[str]):
         super().__init__(parent)
         self.existing_qqs = existing_qqs
-        self.accounts = []
-        self.setWindowTitle("批量导入 QQ")
-        self.resize(620, 440)
-        self.setModal(True)
-        dark = isDarkTheme()
-        bg = "#20242B" if dark else "#F7F9FC"
-        fg = "#EAF2FC" if dark else "#25344A"
-        muted = "#9AA8BA" if dark else "#6B7C93"
-        self.setStyleSheet(f"QDialog{{background:{bg};color:{fg};}} QLabel{{color:{fg};}}")
+        self.accounts: list = []
+        self.widget.setMinimumSize(620, 460)
+        self.yesButton.setText("导入")
+        self.cancelButton.setText("取消")
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(8)
-        title = QLabel("账号批量导入")
-        title.setStyleSheet("font-size:20px;font-weight:600;")
-        layout.addWidget(title)
-        hint = QLabel("每行一个账号：账号名,QQ；也可以只写 QQ。不支持密码。")
-        hint.setStyleSheet(f"color:{muted};font-size:11px;")
-        layout.addWidget(hint)
-        self.text = TextEdit()
-        self.text.setPlaceholderText("账号 01,123456789\n账号 02,987654321")
-        self.text.setStyleSheet(
-            f"QTextEdit{{background:{'#171C24' if dark else '#FFFFFF'};color:{fg};"
-            f"border:1px solid {'#3A424D' if dark else '#D8E2EF'};border-radius:6px;"
-            "font-family:'Cascadia Mono';font-size:12px;padding:8px;}"
+        title = SubtitleLabel("账号批量导入", self)
+        self.viewLayout.addWidget(title)
+        self.viewLayout.addWidget(
+            CaptionLabel("每行一个账号：账号名,QQ；也可以只写 QQ。不支持密码。", self)
         )
-        layout.addWidget(self.text, 1)
-        self.error = QLabel("")
-        self.error.setStyleSheet("color:#E35D6E;font-size:11px;")
-        self.error.setWordWrap(True)
-        layout.addWidget(self.error)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        cancel = PushButton("取消")
-        cancel.clicked.connect(self.reject)
-        buttons.addWidget(cancel)
-        confirm = PrimaryPushButton("导入")
-        confirm.clicked.connect(self._confirm)
-        buttons.addWidget(confirm)
-        layout.addLayout(buttons)
+        self.text = TextEdit(self)
+        self.text.setPlaceholderText("账号 01,123456789\n账号 02,987654321")
+        self.text.setMinimumHeight(260)
+        self.viewLayout.addWidget(self.text, 1)
+        self.error = _error_label()
+        self.viewLayout.addWidget(self.error)
 
-    def _confirm(self) -> None:
+    def validate(self) -> bool:
         result = parse_bulk_accounts(self.text.toPlainText(), self.existing_qqs)
         if not result.accounts:
             self.error.setText("；".join(result.errors) or "没有可导入的账号")
-            return
+            return False
         self.accounts = result.accounts
-        self.accept()
+        return True
 
 
-class AccountEditDialog(QDialog):
-    """账号编辑：只保存名称/QQ/优先级，不保存密码。"""
+class AccountEditDialog(MessageBoxBase):
+    """账号编辑：只保存名称/QQ/启用状态，不保存密码。"""
 
     def __init__(self, parent, account: Account, *, is_new: bool = False):
         super().__init__(parent)
-        self.values = {}
+        self.values: dict = {}
         self.setWindowTitle("新增账号" if is_new else "编辑账号")
-        self.resize(520, 330)
-        self.setModal(True)
-        dark = isDarkTheme()
-        bg = "#20242B" if dark else "#F7F9FC"
-        fg = "#EAF2FC" if dark else "#25344A"
-        muted = "#9AA8BA" if dark else "#6B7C93"
-        self.setStyleSheet(f"QDialog{{background:{bg};color:{fg};}} QLabel{{color:{fg};}}")
+        self.widget.setMinimumSize(540, 360)
+        self.yesButton.setText("保存")
+        self.cancelButton.setText("取消")
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(8)
-        title = QLabel(self.windowTitle())
-        title.setStyleSheet("font-size:20px;font-weight:600;")
-        layout.addWidget(title)
-        hint = QLabel("仅保存 QQ 用于启动器登录；程序不保存/不输入密码。")
-        hint.setStyleSheet(f"color:{muted};font-size:11px;")
-        layout.addWidget(hint)
+        self.viewLayout.addWidget(SubtitleLabel(self.windowTitle(), self))
+        self.viewLayout.addWidget(
+            CaptionLabel("仅保存 QQ 用于启动器登录；程序不保存/不输入密码。", self)
+        )
 
         form = QGridLayout()
-        form.setHorizontalSpacing(12)
-        form.setVerticalSpacing(8)
-        form.addWidget(QLabel("账号名称"), 0, 0)
-        self.name_edit = QLineEdit(account.name)
+        form.setHorizontalSpacing(14)
+        form.setVerticalSpacing(12)
+        form.addWidget(BodyLabel("账号名称"), 0, 0)
+        self.name_edit = LineEdit(self)
+        self.name_edit.setText(account.name)
+        self.name_edit.setPlaceholderText("例如：大号 / 小号")
         form.addWidget(self.name_edit, 0, 1)
-        form.addWidget(QLabel("QQ 号"), 1, 0)
-        self.qq_edit = QLineEdit(account.identity if account.identity.isdigit() else "")
+        form.addWidget(BodyLabel("QQ 号"), 1, 0)
+        self.qq_edit = LineEdit(self)
+        self.qq_edit.setText(account.identity if account.identity.isdigit() else "")
         self.qq_edit.setPlaceholderText("例如 123456789")
         form.addWidget(self.qq_edit, 1, 1)
-        form.addWidget(QLabel("队列优先级"), 2, 0)
-        self.priority_spin = QSpinBox()
-        self.priority_spin.setRange(0, 999)
-        self.priority_spin.setValue(account.priority)
-        form.addWidget(self.priority_spin, 2, 1)
-        form.addWidget(QLabel("启用"), 3, 0)
-        self.enabled_check = QCheckBox("加入自动队列")
-        self.enabled_check.setChecked(account.enabled)
-        form.addWidget(self.enabled_check, 3, 1)
-        layout.addLayout(form)
+        form.setColumnStretch(1, 1)
+        self.viewLayout.addLayout(form)
+        self.error = _error_label()
+        self.viewLayout.addWidget(self.error)
 
-        self.error = QLabel("")
-        self.error.setStyleSheet("color:#E35D6E;font-size:11px;")
-        layout.addWidget(self.error)
-        buttons = QHBoxLayout()
-        buttons.addStretch(1)
-        cancel = PushButton("取消")
-        cancel.clicked.connect(self.reject)
-        buttons.addWidget(cancel)
-        confirm = PrimaryPushButton("保存")
-        confirm.clicked.connect(self._confirm)
-        buttons.addWidget(confirm)
-        layout.addLayout(buttons)
-
-    def _confirm(self) -> None:
+    def validate(self) -> bool:
         qq = self.qq_edit.text().strip()
         name = self.name_edit.text().strip()
         if not name:
             self.error.setText("账号名称不能为空")
-            return
+            return False
         if not qq.isdigit() or not (5 <= len(qq) <= 12):
             self.error.setText("QQ 号必须是 5–12 位数字")
-            return
-        self.values = {
-            "name": name,
-            "qq": qq,
-            "priority": self.priority_spin.value(),
-            "enabled": self.enabled_check.isChecked(),
-        }
+            return False
+        self.values = {"name": name, "qq": qq}
+        return True
+
+
+class ItemSelectDialog(MessageBoxBase):
+    """选择该部门要制造的物品；不选则使用顶置物品。"""
+
+    def __init__(self, parent, department: str, display_name: str, current: str = ""):
+        super().__init__(parent)
+        self.department = department
+        self.item: str | None = None
+        self.widget.setMinimumSize(580, 620)
+        self.yesButton.setText("保存")
+        self.cancelButton.setText("取消")
+
+        self.names = load_item_names(department)
+        self.viewLayout.addWidget(SubtitleLabel(f"选择物品 · {display_name}", self))
+        self.viewLayout.addWidget(
+            CaptionLabel("选择该部门要制造的物品；不选则使用顶置物品（已解锁第一个）。", self)
+        )
+
+        search_row = QHBoxLayout()
+        search_row.setSpacing(8)
+        self.search = LineEdit(self)
+        self.search.setPlaceholderText("搜索物品…")
+        search_row.addWidget(self.search, 1)
+        top_button = PushButton("使用顶置物品", self)
+        top_button.clicked.connect(self._use_top)
+        search_row.addWidget(top_button)
+        self.viewLayout.addLayout(search_row)
+
+        self.list = ListWidget(self)
+        self.list.addItems(self.names)
+        self.list.setSelectionMode(ListWidget.SingleSelection)
+        self.list.setMinimumHeight(340)
+        self.viewLayout.addWidget(self.list, 1)
+        self.search.textChanged.connect(self._filter)
+        self.list.itemDoubleClicked.connect(lambda _item: self._choose())
+
+        self.caption = CaptionLabel(f"共 {len(self.names)} 个可选物品", self)
+        self.viewLayout.addWidget(self.caption)
+
+        if current:
+            matches = self.list.findItems(current, Qt.MatchExactly)
+            if matches:
+                self.list.setCurrentItem(matches[0])
+                self.list.scrollToItem(matches[0])
+
+    def _filter(self, text: str) -> None:
+        query = (text or "").strip().lower()
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            hidden = bool(query) and query not in item.text().lower()
+            item.setHidden(hidden)
+
+    def _use_top(self) -> None:
+        self.item = ""
         self.accept()
+
+    def _choose(self) -> None:
+        current = self.list.currentItem()
+        self.item = current.text() if current is not None else ""
+        self.accept()
+
+    def validate(self) -> bool:
+        current = self.list.currentItem()
+        self.item = current.text() if current is not None else ""
+        return True

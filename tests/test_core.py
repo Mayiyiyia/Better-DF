@@ -7,56 +7,39 @@ import unittest
 from pathlib import Path
 
 from delta_ops.controller import Controller
-from delta_ops.models import Account, AppSettings, TaskProfile, TaskStep, default_data
+from delta_ops.models import Account, AppSettings, default_data
 from delta_ops.storage import Store
 
 
 class ModelTests(unittest.TestCase):
-    def test_default_data_has_demo(self) -> None:
+    def test_default_data_is_empty(self) -> None:
         data = default_data()
-        self.assertEqual(len(data.accounts), 2)
-        self.assertEqual(len(data.tasks), 2)
-        self.assertEqual(data.accounts[1].window_title, "DELTA OPS 演示靶场")
-        self.assertFalse(data.accounts[1].enabled)
+        self.assertEqual(data.accounts, [])
+        self.assertEqual(data.settings.theme_mode, "system")
+        self.assertEqual(data.settings.launcher_path, "")
+        self.assertEqual(len(data.settings.department_items), 4)
 
     def test_roundtrip(self) -> None:
         data = default_data()
-        account = data.accounts[0]
-        account.name = "测试"
+        account = Account(name="测试", identity="10001")
         account.stats.runs = 3
         account.stats.successes = 2
+        data.accounts.append(account)
         payload = data.to_dict()
         restored = type(data).from_dict(payload)
         self.assertEqual(restored.accounts[0].name, "测试")
         self.assertEqual(restored.accounts[0].stats.successes, 2)
-        self.assertEqual(restored.settings.stop_hotkey, "F12")
-
-    def test_task_clone_ids(self) -> None:
-        task = TaskProfile(name="A", steps=[TaskStep(action="wait", params={"seconds": 1})])
-        clone = task.clone()
-        self.assertNotEqual(task.id, clone.id)
-        self.assertNotEqual(task.steps[0].id, clone.steps[0].id)
+        self.assertEqual(restored.settings.theme_mode, "system")
 
     def test_settings_ignore_bad_values(self) -> None:
-        settings = AppSettings.from_dict({"action_interval": "bad", "max_runtime_minutes": -5})
-        self.assertEqual(settings.action_interval, 0.25)
-        self.assertEqual(settings.max_runtime_minutes, 0)
-
-    def test_overlay_settings_roundtrip(self) -> None:
-        settings = AppSettings.from_dict(
-            {
-                "overlay_enabled": False,
-                "overlay_clickthrough": False,
-                "overlay_opacity": 81,
-                "overlay_x": 120,
-                "overlay_y": 88,
-            }
-        )
+        settings = AppSettings.from_dict({"theme_mode": "rainbow", "overlay_enabled": "no"})
+        self.assertEqual(settings.theme_mode, "system")
         self.assertFalse(settings.overlay_enabled)
-        self.assertFalse(settings.overlay_clickthrough)
-        self.assertEqual(settings.overlay_opacity, 81)
-        restored = AppSettings.from_dict(settings.to_dict())
-        self.assertEqual((restored.overlay_x, restored.overlay_y), (120, 88))
+
+    def test_department_items_defaults(self) -> None:
+        settings = AppSettings.from_dict({"department_items": {"tech": ["自定义物品"]}})
+        self.assertEqual(settings.department_items["tech"], ["自定义物品"])
+        self.assertEqual(settings.department_items["work"], [])
 
 
 class StorageTests(unittest.TestCase):
@@ -65,7 +48,7 @@ class StorageTests(unittest.TestCase):
             root = Path(temp)
             store = Store(root / "data" / "config.json", root / "templates")
             data = store.load()
-            data.accounts[0].name = "持久化"
+            data.accounts.append(Account(name="持久化", identity="10001"))
             store.save(data)
             self.assertTrue((root / "data" / "config.json").exists())
             self.assertEqual(store.load().accounts[0].name, "持久化")
@@ -75,7 +58,7 @@ class StorageTests(unittest.TestCase):
             root = Path(temp)
             store = Store(root / "config.json", root / "templates")
             data = store.load()
-            data.accounts[0].name = "第一版"
+            data.accounts.append(Account(name="第一版", identity="10001"))
             store.save(data)
             data.accounts[0].name = "第二版"
             store.save(data)

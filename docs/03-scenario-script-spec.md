@@ -291,7 +291,8 @@ Phase 1 提供 `scripts/validate_scenarios.py`：
 
 ## 11. 与现有任务系统的关系
 
-现有 `TaskProfile` 是 JSON 步骤列表，作为原型保留。新模型是：
+旧的 JSON 任务模型 `TaskProfile` 已在 v2.0 移除；YAML 计划层仅用于演练/设计，运行时主链是
+`scenarios/scripts/official_launcher/login.yaml` + `delta_ops/flows/desktop.py`。新模型是：
 
 - 原子脚本：YAML，可复用；
 - 组合计划：YAML 树，引用脚本；

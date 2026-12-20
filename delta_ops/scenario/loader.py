@@ -13,7 +13,7 @@ from .models import (
     _as_dict,
 )
 
-try:  # PyYAML 是 Phase 1 运行依赖；测试环境可能通过 PYTHONPATH 提供。
+try:  # PyYAML 是运行时依赖；测试环境可能通过 PYTHONPATH 提供。
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover - 真实运行会安装依赖
     yaml = None

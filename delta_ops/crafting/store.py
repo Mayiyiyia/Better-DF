@@ -1,8 +1,9 @@
-"""P4 制造状态本地持久化（JSON，按账号分桶）。"""
+"""制造状态本地持久化（JSON，按账号分桶）。"""
 
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -18,17 +19,21 @@ from .models import (
 
 
 class CraftStateStore:
+    # 界面读、后台线程写，多个实例共享同一把锁。
+    _lock = threading.RLock()
+
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
 
     def _read_all(self) -> dict[str, Any]:
-        if not self.path.exists():
-            return {}
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            return raw if isinstance(raw, dict) else {}
-        except (OSError, json.JSONDecodeError, TypeError):
-            return {}
+        with self._lock:
+            if not self.path.exists():
+                return {}
+            try:
+                raw = json.loads(self.path.read_text(encoding="utf-8"))
+                return raw if isinstance(raw, dict) else {}
+            except (OSError, json.JSONDecodeError, TypeError):
+                return {}
 
     def load(self, account_label: str, fallback: CraftState | None = None) -> CraftState:
         raw = self._read_all()
@@ -65,9 +70,10 @@ class CraftStateStore:
         return state
 
     def save(self, account_label: str, state: CraftState) -> None:
-        raw = self._read_all()
-        accounts = raw.setdefault("accounts", {})
-        accounts[account_label] = state.snapshot()
-        raw["version"] = 1
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(self.path, json.dumps(raw, ensure_ascii=False, indent=2))
+        with self._lock:
+            raw = self._read_all()
+            accounts = raw.setdefault("accounts", {})
+            accounts[account_label] = state.snapshot()
+            raw["version"] = 1
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(self.path, json.dumps(raw, ensure_ascii=False, indent=2))

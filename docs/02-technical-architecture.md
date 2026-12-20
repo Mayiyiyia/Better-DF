@@ -16,14 +16,14 @@
 - Windows `SendInput` 键鼠（`delta_ops/controller.py`）
 - 账号/任务/设置模型（`delta_ops/models.py`）
 - JSON 原子存储与备份（`delta_ops/storage.py`）
-- Qt 界面（PySide6 + Fluent Widgets，见 `delta_ops/qtui/`）、日志、演示靶场、离线自检
+- Qt 界面（PySide6 + Fluent Widgets，见 `delta_ops/qtui/`）、日志、离线自检
 
-正式版**复用这些核心能力**，在它们之上增加：OCR、原子脚本/组合计划引擎、官方启动器适配、账号管理、调度器、诊断包。UI 已统一为 Qt（PySide6 + Fluent Widgets），见 `delta_ops/qtui/`；Tkinter 旧界面已归档至 `archive/tkinter_gui/`。**核心层不依赖 UI**。
+正式版**复用这些核心能力**，在它们之上增加：OCR、原子脚本、官方启动器适配、账号队列、日志与游戏内悬浮窗、诊断包。UI 统一为 Qt（PySide6 + Fluent Widgets），见 `delta_ops/qtui/`；Tkinter 旧界面已在 v2.0 移除。**核心层不依赖 UI**。
 
 理由：
 
 - 避免一次性重写带来的回归风险。
-- 现有视觉/输入链路已有自检和演示靶场，可先验证。
+- 现有视觉/输入链路已有自检，可先验证。
 - 先把“脚本化 + 稳定性”做出来，再投入 UI 美化，符合小步推进。
 
 ### 1.2 运行环境
@@ -129,6 +129,10 @@ delta_automation/
 
 ## 4. 场景脚本、组合计划与核心的边界
 
+> 当前实现状态（v2.0）：运行时只执行 `scenarios/scripts/official_launcher/login.yaml`；
+> 其余 `stronghold/*.yaml` 与 `plans/` 用于校验/dry-run/设计参考，不驱动正式流程。
+> 正式流程由 `delta_ops/flows/desktop.py` + `delta_ops/runner.py` 编排。
+
 **核心稳定**：窗口、截图、OCR、输入、调度、存储、日志、安全。
 
 **脚本可变**：登录步骤、页面导航、部门点击、物品选择、等待时间、失败策略。
@@ -145,8 +149,8 @@ presets/   参数预设：超时、阈值、开关
 
 - 脚本加载/校验/执行器；
 - 计划节点树、引用解析、运行快照；
-- 计划级重试/熔断/运行记录；
-- 调度器触发计划。
+- 计划级重试/运行记录（设计层）；
+- 手动队列触发账号流程。
 
 脚本/计划是**数据**，不是任意 Python 代码：
 
@@ -224,37 +228,22 @@ UNKNOWN
 - 读取不到倒计时：不猜测，标记 `UNKNOWN`，按异常策略处理。
 - 同一部门同一轮不重复点击制造。
 
-## 6. 调度器
+## 6. 账号队列（v2.0）
 
-输入：
-
-- 每个账号、每个部门的 `due_at`（预计完成时间）。
-- 当前时间、账号启用状态、冷却状态。
-- 配置：唤醒缓冲、合并窗口、异常重试、检查周期。
-
-输出：
-
-- 下一个要处理的账号。
-- 本次要处理的部门集合。
-- 下一次唤醒时间。
-
-规则：
-
-1. 只处理 `enabled` 且不在冷却/暂停的账号。
-2. 同一账号的部门到期时间差 ≤ 合并窗口，合并为一次访问。
-3. 账号之间按最早 `due_at` 串行。
-4. 失败账号标记 `SKIPPED`，计算下一次重试；连续 2 个账号失败 -> 全局 `PAUSED`。
-5. 暂停/结束信号在任何等待/轮询中可中断。
-6. 系统睡眠/关机不执行；是否阻止睡眠后续再定。
+- 用户点击“开始运行脚本”后，`delta_ops/runner.py` 按首页表格拖动后的顺序处理所有启用账号。
+- 每个账号：登录 → 空格关礼包弹窗 → 模式选择页点击“前往游玩”（烽火地带卡片）→ 正常大厅点击“进入特勤处”
+  → 识别到四部门名称（进入特勤处）→ 四部门领取/续造 → 退出。
+- 四部门内部仍使用 `due_at` 判断“是否到期”；未到期的部门记录“仍在制造”。
+- 单账号失败记录原因并继续下一个；不自动无限重试。
+- 暂停/结束通过 `delta_ops/run_control.py` 的协作式事件生效，所有等待/轮询都可 0.1 秒内中断。
 
 ## 7. 线程与事件
 
 - UI 主线程：只做界面刷新，不执行截图/OCR/输入。
-- 自动化工作线程：串行执行一个账号的流程。
-- 调度线程：计算下一次唤醒；不直接操作 UI。
-- 事件总线：`status.changed`、`account.changed`、`step.started`、`step.finished`、`log`、`diagnostic.saved`。
-- 所有线程通过队列/事件与 UI 通信；UI 不直接 join 工作线程。
-- 退出时设置取消令牌，等待工作线程在安全点退出（最多 5 秒），不做强制 kill 自身。
+- 自动化工作线程：`delta_ops/qtui/worker.py` 中的 `RunnerWorker(QThread)`，串行执行账号队列。
+- 日志：标准 `logging` → `delta_ops/logging_setup.py` 写文件，并通过 Qt 信号转发到日志页和悬浮窗。
+- 暂停/停止：`RunControl`（`threading.Event`）；后台线程在每个动作边界检查。
+- 退出：`closeEvent` 停止 worker 并最多等待 5 秒，随后释放截图句柄。
 
 ## 8. 数据与存储
 
@@ -289,9 +278,9 @@ UNKNOWN
 | `vision.py` | `vision/` | 先包一层，补测试 |
 | `controller.py` | `platform/input.py` | 保留 API，增加前台校验/取消 |
 | `windows.py` | `platform/windows.py` | 保留 |
-| `models.py` | `core/models.py` | 增加 QQ（不存密码）、due_at、计划/脚本版本 |
-| `engine.py` | `plan/` + `scheduler/` + `flows/` | 拆分计划、调度、流程，不一次性重写 |
-| `qtui/` | `qtui/` | Qt 界面包（已从 qt_app.py 拆分） |
+| `models.py` | 账号 + 设置模型 | 增加 QQ（不存密码）、全局物品 |
+| `engine.py`（已删除） | `runner.py` + `run_control.py` | Qt 内后台线程执行账号队列 |
+| `qtui/` | `qtui/` | Qt 界面包（app / theme / dialogs / pages / overlay / worker） |
 
 ## 12. 非目标
 

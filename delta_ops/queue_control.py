@@ -1,4 +1,4 @@
-"""五账号队列的控制信号：run / pause / stop。"""
+"""账号队列的 CLI 控制信号：run / pause / stop。"""
 
 from __future__ import annotations
 

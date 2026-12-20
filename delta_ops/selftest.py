@@ -24,14 +24,16 @@ class Result:
 
 
 def run_self_test() -> int:
-    print(f"BetterDF {VERSION} 自检")
+    print(f"Better · 三角洲自动特勤处 · v{VERSION} 自检")
     print("=" * 62)
     result = Result()
     _test_storage(result)
+    _test_item_db(result)
     if not _test_vision(result):
         print("\n视觉依赖缺失，请先运行：run.bat")
         print("或：pip install -r requirements.txt")
         return 2
+    _test_templates(result)
     _test_controller(result)
     _test_windows(result)
     print("=" * 62)
@@ -40,6 +42,7 @@ def run_self_test() -> int:
 
 
 def _test_storage(result: Result) -> None:
+    from .models import Account
     from .storage import Store
 
     try:
@@ -47,7 +50,8 @@ def _test_storage(result: Result) -> None:
             root = Path(temp)
             store = Store(root / "data" / "config.json", root / "assets" / "templates")
             data = store.load()
-            assert data.accounts and data.tasks
+            data.accounts.append(Account(name="自检账号"))
+            assert data.accounts
             data.accounts[0].name = "自检账号"
             data.accounts[0].stats.runs = 7
             store.save(data)
@@ -60,6 +64,18 @@ def _test_storage(result: Result) -> None:
         result.ok("配置读写与导出")
     except Exception as exc:
         result.fail("配置读写与导出", str(exc))
+
+
+def _test_item_db(result: Result) -> None:
+    """物品库自检：assets/data/delta_items.yaml 缺失必须显式失败。"""
+    from .constants import ITEM_DB_PATH
+    from .preflight import item_db_error
+
+    error = item_db_error()
+    if error:
+        result.fail("物品库文件", error)
+    else:
+        result.ok("物品库文件", str(ITEM_DB_PATH))
 
 
 def _test_vision(result: Result) -> bool:
@@ -135,3 +151,26 @@ def _test_windows(result: Result) -> None:
         result.ok("窗口枚举与屏幕尺寸", f"{len(windows)} 个可见窗口, {w}×{h}")
     except Exception as exc:
         result.fail("窗口枚举与屏幕尺寸", str(exc))
+
+
+def _test_templates(result: Result) -> None:
+    """模板注册表自检：缺失清单显式列出；必需模板缺失记失败，可选缺失只警告。"""
+    from .constants import TEMPLATE_DIR
+    from .template_registry import check_templates
+
+    try:
+        report = check_templates(TEMPLATE_DIR)
+    except Exception as exc:
+        result.fail("模板注册表自检", str(exc))
+        return
+    for line in report.summary_lines():
+        print(f"  {line}")
+    if report.missing_required:
+        names = "、".join(item.spec.path for item in report.missing_required)
+        result.fail("必需模板齐全", f"缺失：{names}")
+    else:
+        result.ok("必需模板齐全", f"共 {len(report.items)} 个识别对象")
+    optional_missing = [item for item in report.missing if not item.spec.required]
+    if optional_missing:
+        names = "、".join(item.spec.path for item in optional_missing)
+        print(f"  [WARN] 可选模板缺失（走 OCR 回退，较慢）：{names}")

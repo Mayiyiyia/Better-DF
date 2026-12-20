@@ -11,22 +11,11 @@ from delta_ops.crafting import (
     CraftState,
     extract_timer,
     format_timer,
-    next_action,
-    parse_timer,
 )
 from delta_ops.crafting.models import earliest_due
 
 
 class TimerTests(unittest.TestCase):
-    def test_parse_hhmmss(self) -> None:
-        self.assertEqual(parse_timer("03:43:36"), 3 * 3600 + 43 * 60 + 36)
-        self.assertEqual(parse_timer("06:43:18"), 6 * 3600 + 43 * 60 + 18)
-        self.assertIsNone(parse_timer("99:99"))
-        self.assertIsNone(parse_timer("abc"))
-
-    def test_parse_days(self) -> None:
-        self.assertEqual(parse_timer("1天 02:03:04"), 86400 + 2 * 3600 + 3 * 60 + 4)
-
     def test_extract_timer_from_live_label(self) -> None:
         self.assertEqual(extract_timer("剩余时间：04:59:33"), 4 * 3600 + 59 * 60 + 33)
         self.assertIsNone(extract_timer("没有倒计时"))
@@ -38,12 +27,6 @@ class TimerTests(unittest.TestCase):
 
 
 class StateTests(unittest.TestCase):
-    def test_next_action(self) -> None:
-        self.assertEqual(next_action("completed"), "collect")
-        self.assertEqual(next_action("idle"), "start")
-        self.assertEqual(next_action("crafting"), "wait")
-        self.assertEqual(next_action("unknown"), "inspect")
-
     def test_default_plan_has_four_departments(self) -> None:
         plan = CraftPlan.default()
         self.assertEqual(set(plan.specs), set(DEPARTMENTS))

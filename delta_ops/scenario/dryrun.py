@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .models import (
-    AtomicScript,
     Plan,
     PlanNode,
     RunContext,
@@ -243,7 +242,7 @@ def dry_run_plan(
             return add_event(depth, "log", label, str(message))
 
         if node.type in {"if", "repeat", "wait_until"}:
-            warnings.append(f"{node.type} 节点尚未在 P1 dry-run 中实现: {label}")
+            warnings.append(f"{node.type} 节点尚未在 dry-run 中实现: {label}")
             return add_event(depth, "warn", label, f"unsupported {node.type}")
 
         errors.append(f"未知节点类型: {node.type}")

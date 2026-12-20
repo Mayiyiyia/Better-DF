@@ -51,12 +51,7 @@ class Store:
                 return data
             try:
                 raw = json.loads(self.config_file.read_text(encoding="utf-8"))
-                data = AppData.from_dict(raw)
-                if not data.tasks:
-                    data.tasks = default_data().tasks
-                if not data.selected_task_id or not data.task_by_id(data.selected_task_id):
-                    data.selected_task_id = data.tasks[0].id if data.tasks else ""
-                return data
+                return AppData.from_dict(raw)
             except (json.JSONDecodeError, OSError, ValueError, TypeError):
                 if self.backup_file.exists():
                     try:

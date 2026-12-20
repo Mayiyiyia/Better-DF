@@ -21,7 +21,7 @@ if sys.stderr is None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="BetterDF - 特勤处视觉自动化助手")
+    parser = argparse.ArgumentParser(description="Better - 三角洲自动特勤处 · 视觉自动化助手")
     parser.add_argument("--self-test", action="store_true", help="运行离线自检后退出")
     parser.add_argument("--data-dir", type=str, default="", help="自定义配置数据目录")
     parser.add_argument("--version", action="store_true", help="显示版本号")
@@ -31,7 +31,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out", type=str, default="", help="诊断输出目录")
     parser.add_argument("--no-ocr", action="store_true", help="诊断时跳过 OCR")
     parser.add_argument("--zip", action="store_true", help="诊断结束后打包 zip")
-    parser.add_argument("--theme", choices=["system", "light", "dark"], default="", help="覆盖界面主题")
+    parser.add_argument(
+        "--run-once",
+        action="store_true",
+        help="无界面运行一次账号队列后退出（供 AUTO-MAS 等外部调度器调用）",
+    )
+    parser.add_argument(
+        "--account",
+        type=str,
+        default="",
+        help="配合 --run-once：只运行指定账号（名称或 QQ）",
+    )
+    parser.add_argument("--autostart", action="store_true", help=argparse.SUPPRESS)
+    # 内部参数：首次创建免 UAC 计划任务 / 由计划任务以管理员启动。
+    parser.add_argument("--install-elevation", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--elevated-task", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
@@ -40,12 +54,31 @@ def main() -> int:
     if args.version:
         from delta_ops import VERSION
 
-        print(f"BetterDF {VERSION}")
+        print(f"Better · 三角洲自动特勤处 · v{VERSION}")
         return 0
     if args.data_dir:
         path = Path(args.data_dir).expanduser().resolve()
         path.mkdir(parents=True, exist_ok=True)
         os.environ["DELTA_OPS_DATA"] = str(path)
+
+    from delta_ops.logging_setup import setup_logging
+
+    setup_logging()
+
+    gui_mode = not (
+        args.list_windows or args.diagnose or args.self_test or args.run_once
+    )
+    if gui_mode:
+        from delta_ops.elevation import ensure_elevated_ui
+
+        if (
+            ensure_elevated_ui(
+                install=args.install_elevation,
+                from_task=args.elevated_task,
+            )
+            == "handoff"
+        ):
+            return 0
 
     if args.list_windows:
         if sys.platform != "win32":
@@ -81,6 +114,17 @@ def main() -> int:
 
         return run_self_test()
 
+    if args.run_once:
+        if sys.platform != "win32":
+            print("无界面运行仅支持 Windows 10/11。", file=sys.stderr)
+            return 1
+        from delta_ops.windows import enable_dpi_awareness
+
+        enable_dpi_awareness()
+        from delta_ops.headless import run_headless
+
+        return run_headless(args.account)
+
     if sys.platform != "win32":
         print("该工具依赖 Windows 窗口 API 与 SendInput，请在 Windows 10/11 上运行。", file=sys.stderr)
         return 1
@@ -91,7 +135,7 @@ def main() -> int:
     try:
         from delta_ops.qtui.app import main as run_qt_app
 
-        return run_qt_app()
+        return run_qt_app(autostart=args.autostart)
     except Exception as exc:
         import traceback
 
@@ -102,7 +146,7 @@ def main() -> int:
 
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror("BetterDF 启动失败", f"{exc}\n\n请查看 logs/ 下的日志。")
+            messagebox.showerror("Better · 三角洲自动特勤处 启动失败", f"{exc}\n\n请查看 logs/betterdf.log。")
             root.destroy()
         except Exception:
             pass
